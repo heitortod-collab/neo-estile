@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-subtitle">Visão geral da loja</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info">
+            <div class="user-nome" id="user-nome">—</div>
+            <div class="user-email" id="user-email">—</div>
+          </div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icone">💰</div>
+          <div class="stat-info"><h3 id="stat-faturamento">R$ 0,00</h3><p>Faturamento</p></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icone">📦</div>
+          <div class="stat-info"><h3 id="stat-pedidos">0</h3><p>Total de pedidos</p></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icone">🗓</div>
+          <div class="stat-info"><h3 id="stat-pedidos-hoje">0</h3><p>Pedidos hoje</p></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icone">👗</div>
+          <div class="stat-info"><h3 id="stat-produtos">0</h3><p>Produtos cadastrados</p></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icone">👥</div>
+          <div class="stat-info"><h3 id="stat-clientes">0</h3><p>Clientes cadastrados</p></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icone">📬</div>
+          <div class="stat-info"><h3 id="stat-leads">0</h3><p>Leads</p></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+        <div class="tabela-wrap">
+          <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--admin-borda);">
+            <div style="font-weight:700;font-size:0.9rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--admin-texto-suave);">Pedidos recentes</div>
+          </div>
+          <table id="tabela-pedidos-rec">
+            <thead><tr><th style="width:22%;">Pedido</th><th>Cliente</th><th style="width:14%;">Total</th><th style="width:18%;">Status</th></tr></thead>
+            <tbody id="tbody-pedidos-rec"></tbody>
+          </table>
+        </div>
+        <div class="tabela-wrap">
+          <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--admin-borda);">
+            <div style="font-weight:700;font-size:0.9rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--admin-texto-suave);">Produtos em estoque baixo</div>
+          </div>
+          <table id="tabela-baixo-estoque">
+            <thead><tr><th>Produto</th><th style="width:14%;">Estoque</th><th style="width:16%;">Categoria</th></tr></thead>
+            <tbody id="tbody-baixo-estoque"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top:2rem;">
+        <div style="font-weight:700;font-size:0.9rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--admin-texto-suave);margin-bottom:1rem;">Ações rápidas</div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <a href="products.html" class="btn btn-primario">Cadastrar produto</a>
+          <a href="orders.html" class="btn">Ver todos os pedidos</a>
+          <a href="settings.html" class="btn">Configurar loja</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    async function carregarDados() {
+      try {
+        var stats = await apiFetch('/admin/stats');
+        var elFaturamento = document.getElementById('stat-faturamento');
+        if (elFaturamento) elFaturamento.textContent = formatarPreco(stats.faturamento || stats.totalVendas || 0);
+        var elPedidos = document.getElementById('stat-pedidos');
+        if (elPedidos) elPedidos.textContent = stats.totalPedidos || stats.pedidos || 0;
+        var elPedidosHoje = document.getElementById('stat-pedidos-hoje');
+        if (elPedidosHoje) elPedidosHoje.textContent = stats.pedidosDoDia || 0;
+        var elProdutos = document.getElementById('stat-produtos');
+        if (elProdutos) elProdutos.textContent = stats.produtosCadastrados || 0;
+        var elClientes = document.getElementById('stat-clientes');
+        if (elClientes) elClientes.textContent = stats.clientesCadastrados || 0;
+        var elLeads = document.getElementById('stat-leads');
+        if (elLeads) elLeads.textContent = stats.leads || 0;
+
+        var pedidos = await apiFetch('/admin/orders');
+        var tbody = document.getElementById('tbody-pedidos-rec');
+        if (!tbody) return;
+        var rec = pedidos.slice(0, 5);
+        if (rec.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--admin-texto-suave);">Nenhum pedido ainda.</td></tr>';
+        } else {
+          tbody.innerHTML = rec.map(function(p) {
+            return '<tr>' +
+              '<td>#' + p.id + '</td>' +
+              '<td>' + p.clienteNome + '</td>' +
+              '<td>' + formatarPreco(p.total) + '</td>' +
+              '<td><span class="badge badge-' + (p.status || '').toLowerCase() + '">' + p.status + '</span></td>' +
+              '</tr>';
+          }).join('');
+        }
+
+        var produtos = await apiFetch('/admin/products');
+        var baixo = produtos.filter(function(p) { return p.estoque <= 5; }).slice(0, 5);
+        var tbody2 = document.getElementById('tbody-baixo-estoque');
+        if (!tbody2) return;
+        if (baixo.length === 0) {
+          tbody2.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--admin-texto-suave);">Sem produtos com estoque baixo.</td></tr>';
+        } else {
+          tbody2.innerHTML = baixo.map(function(p) {
+            return '<tr><td>' + p.nome + '</td><td><strong>' + p.estoque + '</strong></td><td>' + p.categoria + '</td></tr>';
+          }).join('');
+        }
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar dashboard.', 'erro');
+      }
+    }
+
+    window.recarregarDados = carregarDados;
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (!verificarSessao()) return;
+      carregarDados();
+    });
+  </script>
+</body>
+</html>

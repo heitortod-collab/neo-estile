@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pedidos | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html" class="ativo"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Gerenciamento de Pedidos</div>
+          <div class="page-subtitle">Liste pedidos e altere o status</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info"><div class="user-nome" id="user-nome">—</div><div class="user-email" id="user-email">—</div></div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div class="busca-admin" style="min-width:260px;"><input type="search" id="busca-ordem" placeholder="Buscar por cliente ou nº do pedido"></div>
+      </div>
+
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:14%;">Pedido</th>
+              <th>Cliente</th>
+              <th style="width:16%;">E-mail</th>
+              <th style="width:14%;">Total</th>
+              <th style="width:14%;">Data</th>
+              <th style="width:16%;">Status</th>
+              <th style="width:14%;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-pedidos"></tbody>
+        </table>
+      </div>
+      <div id="vazio-ord" class="vazio" style="display:none;"><p>Nenhum pedido encontrado.</p></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-ordem">
+    <div class="modal-conteudo" style="max-width:640px;">
+      <button class="modal-fechar" id="fechar-modal-ord">✕</button>
+      <h3 id="modal-titulo-ord">Pedido #—</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+        <div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--admin-texto-suave);text-transform:uppercase;">Cliente</div>
+          <div id="ord-cliente" style="font-weight:600;">—</div>
+          <div id="ord-email" style="font-size:0.85rem;color:var(--admin-texto-suave);">—</div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem;font-weight:700;color:var(--admin-texto-suave);text-transform:uppercase;">Pagamento / Data</div>
+          <div id="ord-pagamento" style="font-weight:600;">—</div>
+          <div id="ord-data" style="font-size:0.85rem;color:var(--admin-texto-suave);">—</div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem;font-weight:700;color:var(--admin-texto-suave);text-transform:uppercase;margin-bottom:0.5rem;">Itens</div>
+      <div id="ord-itens" style="margin-bottom:1rem;"></div>
+      <div style="border-top:1px solid var(--admin-borda);padding-top:0.75rem;">
+        <div style="font-size:0.8rem;font-weight:700;color:var(--admin-texto-suave);text-transform:uppercase;margin-bottom:0.5rem;">Status do pedido</div>
+        <select id="ord-status">
+          <option value="Confirmado">Confirmado</option>
+          <option value="Em separação">Em separação</option>
+          <option value="Enviado">Enviado</option>
+          <option value="Entregue">Entregue</option>
+          <option value="Cancelado">Cancelado</option>
+        </select>
+        <p id="ord-endereco" style="font-size:0.85rem;color:var(--admin-texto-suave);margin-top:0.75rem;">—</p>
+        <div class="acoes-form" style="margin-top:1rem;">
+          <button type="button" class="btn" id="fechar-modal-ord2">Fechar</button>
+          <button type="button" class="btn btn-primario" id="btn-salvar-status">Salvar status</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var pedidos = [];
+    var ordemAtualId = null;
+
+    async function carregar() {
+      try {
+        pedidos = await apiFetch('/admin/orders');
+        render();
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar pedidos.', 'erro');
+      }
+    }
+
+    function render() {
+      var q = document.getElementById('busca-ordem').value.toLowerCase();
+      var lista = pedidos.filter(function(p) {
+        return !q || p.clienteNome.toLowerCase().includes(q) || p.clienteEmail.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
+      });
+      lista.sort(function(a, b) { return new Date(b.criadoEm) - new Date(a.criadoEm); });
+      var tbody = document.getElementById('tbody-pedidos');
+      var vazio = document.getElementById('vazio-ord');
+      if (!tbody) return;
+      if (lista.length === 0) {
+        tbody.innerHTML = '';
+        if (vazio) vazio.style.display = 'block';
+        return;
+      }
+      if (vazio) vazio.style.display = 'none';
+      tbody.innerHTML = lista.map(function(p) {
+        return '<tr>' +
+          '<td><code style="font-size:0.8rem;">#' + p.id + '</code></td>' +
+          '<td><strong>' + p.clienteNome + '</strong></td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + p.clienteEmail + '</td>' +
+          '<td>' + formatarPreco(p.total) + '</td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + formatarData(p.criadoEm) + '</td>' +
+          '<td><span class="badge badge-' + (p.status || '').toLowerCase() + '">' + p.status + '</span></td>' +
+          '<td>' +
+          '<div class="acoes-linha">' +
+          '<button class="btn btn-mini" onclick="window.abrirDetalhes(\'' + p.id + '\')" title="Detalhes">👁</button>' +
+          '</div>' +
+          '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    window.abrirDetalhes = function(id) {
+      var p = pedidos.find(function(x) { return x.id === id; });
+      if (!p) return;
+      ordemAtualId = id;
+      var modalTitulo = document.getElementById('modal-titulo-ord');
+      if (modalTitulo) modalTitulo.textContent = 'Pedido #' + p.id;
+      var elCliente = document.getElementById('ord-cliente');
+      if (elCliente) elCliente.textContent = p.clienteNome;
+      var elEmail = document.getElementById('ord-email');
+      if (elEmail) elEmail.textContent = p.clienteEmail;
+      var elPagamento = document.getElementById('ord-pagamento');
+      if (elPagamento) elPagamento.textContent = p.pagamento;
+      var elData = document.getElementById('ord-data');
+      if (elData) elData.textContent = formatarData(p.criadoEm);
+      var selStatus = document.getElementById('ord-status');
+      if (selStatus) selStatus.value = p.status || 'Confirmado';
+      var elEndereco = document.getElementById('ord-endereco');
+      if (elEndereco) elEndereco.textContent = p.endereco || '—';
+      var itens = document.getElementById('ord-itens');
+      if (itens) {
+        itens.innerHTML = (p.itens || []).map(function(i) {
+          return '<div class="detalhe-item">' +
+            '<img src="' + (i.imagem || 'https://via.placeholder.com/40x50?text=P') + '" alt="">' +
+            '<div>' +
+            '<div class="nome">' + i.nome + '</div>' +
+            '<div class="det">' + i.tamanho + ' • ' + i.cor + ' • ' + i.quantidade + 'x</div>' +
+            '</div>' +
+            '<div class="preco">' + formatarPreco(i.preco * i.quantidade) + '</div>' +
+            '</div>';
+        }).join('');
+      }
+      var modal = document.getElementById('modal-ordem');
+      if (modal) modal.classList.add('ativo');
+    };
+
+    var fecharModalOrd = document.getElementById('fechar-modal-ord');
+    if (fecharModalOrd) {
+      fecharModalOrd.onclick = function() {
+        var modal = document.getElementById('modal-ordem');
+        if (modal) modal.classList.remove('ativo');
+      };
+    }
+
+    var fecharModalOrd2 = document.getElementById('fechar-modal-ord2');
+    if (fecharModalOrd2) {
+      fecharModalOrd2.onclick = function() {
+        var modal = document.getElementById('modal-ordem');
+        if (modal) modal.classList.remove('ativo');
+      };
+    }
+
+    var modalOrdem = document.getElementById('modal-ordem');
+    if (modalOrdem) {
+      modalOrdem.addEventListener('click', function(e) {
+        if (e.target === modalOrdem) modalOrdem.classList.remove('ativo');
+      });
+    }
+
+    var btnSalvarStatus = document.getElementById('btn-salvar-status');
+    if (btnSalvarStatus) {
+      btnSalvarStatus.onclick = async function() {
+        var selStatus = document.getElementById('ord-status');
+        var status = selStatus ? selStatus.value : '';
+        try {
+          await apiFetch('/admin/orders/' + ordemAtualId, { method: 'PATCH', body: { status: status } });
+          toast('Status atualizado.');
+          var modal = document.getElementById('modal-ordem');
+          if (modal) modal.classList.remove('ativo');
+          carregar();
+        } catch (err) {
+          toast(err.message || 'Erro ao atualizar.', 'erro');
+        }
+      };
+    }
+
+    var buscaOrdem = document.getElementById('busca-ordem');
+    if (buscaOrdem) {
+      buscaOrdem.addEventListener('input', render);
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (!verificarSessao()) return;
+      carregar();
+    });
+  </script>
+</body>
+</html>

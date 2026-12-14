@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Neo Estilo — Loja de roupas online com peças elegantes e exclusivas.">
+  <title>Neo Estilo | Moda Feminina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header>
+    <div class="header-inner container">
+      <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+
+      <form id="form-busca-header" style="display:none; gap:0.5rem; flex:1; max-width:420px;">
+        <input name="q" type="search" placeholder="Buscar peças..." style="padding:0.7rem 1rem;border-radius:var(--raio-pill);border:1px solid var(--borda);flex:1;outline:none;">
+        <button type="submit" class="btn btn--primario" style="padding:0.7rem 1.2rem;">Buscar</button>
+      </form>
+
+      <nav class="nav-links">
+        <a href="index.html">Início</a>
+        <a href="loja.html">Loja</a>
+        <a href="#categorias">Categorias</a>
+        <a href="#depoimentos">Feedback</a>
+      </nav>
+
+      <div class="nav-acoes">
+        <a href="login.html" id="nav-login" class="btn btn--fantasma">Entrar</a>
+        <div id="nav-user" style="display:none;">
+          <span id="nav-user-name" style="font-weight:600;font-size:0.9rem;"></span>
+          <button id="btn-logout" class="btn btn--fantasma" style="color:var(--erro);margin-left:0.5rem;">Sair</button>
+        </div>
+        <a href="wishlist.html" class="icon-btn" aria-label="Favoritos">❤️ <span id="wishlist-count" class="cart-count">0</span></a>
+        <button class="icon-btn" aria-label="Carrinho" onclick="abrirDrawerCarrinho()">
+          🛍 <span id="cart-count" class="cart-count">0</span>
+        </button>
+        <button class="menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <span class="hero-kicker">Coleção Verão 2026</span>
+        <h1>Elegância que veste o seu cotidiano.</h1>
+        <p>Peças atemporais, tecidos nobres e modelagens que valorizam a silhueta. Descubra a nova coleção feita para você.</p>
+        <div class="hero-actions">
+          <a href="loja.html" class="btn btn--primario">Ver coleção</a>
+          <a href="#categorias" class="btn btn--outline">Categorias</a>
+        </div>
+      </div>
+      <div class="hero-bg"></div>
+    </div>
+  </section>
+
+  <!-- Destaques -->
+  <section class="section">
+    <div class="container">
+      <div class="section-title">
+        <h2>Destaques da coleção</h2>
+        <p>Peças selecionadas para você.</p>
+      </div>
+      <div class="produtos-grid" id="grid-destaques">
+        <!-- carregado via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Categorias -->
+  <section class="section" id="categorias">
+    <div class="container">
+      <div class="section-title text-center">
+        <h2>Categorias</h2>
+        <p>Escolha a sua peça favorita.</p>
+      </div>
+      <div class="categorias-grid" id="grid-categorias">
+        <!-- carregado via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Feedbacks -->
+  <section class="section" id="depoimentos" style="background:var(--cinza-claro);">
+    <div class="container">
+      <div class="section-title text-center">
+        <h2>Deixe o seu feedback</h2>
+        <p>Sua opinião vai direto para a equipe Neo Estilo.</p>
+      </div>
+
+      <form id="form-feedback" class="feedback-form" novalidate>
+        <div class="feedback-form-topo">
+          <div class="icone-3d icone-3d--brilho">💬</div>
+          <div>
+            <h3>Deixe o seu feedback</h3>
+            <p class="text-sm">Conte como foi a sua experiência com a peça.</p>
+          </div>
+        </div>
+        <div class="feedback-campos">
+          <input name="nome" required maxlength="80" placeholder="Seu nome">
+          <p class="text-sm" id="feedback-dica-google" style="grid-column:1/-1;margin:0;">
+            <a href="/api/auth/google">Entrar com o Google</a> preenche seu nome automaticamente.
+          </p>
+          <input name="cidade" maxlength="80" placeholder="Cidade, UF">
+          <select name="produtoId" id="feedback-produto">
+            <option value="">Sobre a loja</option>
+          </select>
+        </div>
+        <div class="estrelas" id="estrelas" role="radiogroup" aria-label="Sua nota"></div>
+        <textarea name="mensagem" required maxlength="500" rows="3" placeholder="Conte como foi sua experiência com a peça..."></textarea>
+        <button type="submit" class="btn btn--primario" id="btn-feedback">Enviar feedback</button>
+        <p class="text-sm">Seu feedback não aparece na loja. Ele é enviado só para a equipe.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Newsletter -->
+  <section class="section">
+    <div class="container">
+      <div class="newsletter">
+        <h3>Novidades no seu e-mail</h3>
+        <p>Cadastre-se e receba lançamentos e promoções em primeira mão.</p>
+        <form id="form-newsletter">
+          <input type="email" name="email" placeholder="Seu e-mail" required>
+          <button type="submit" class="btn btn--primario">Cadastrar</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+          <p id="footer-desc">Elegância em cada detalhe. Peças atemporais para mulheres que valorizam qualidade e estilo.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Institucional</h4>
+          <ul>
+            <li><a href="#">Sobre nós</a></li>
+            <li><a href="#">Pagamento e entrega</a></li>
+            <li><a href="#">Política de troca</a></li>
+            <li><a href="#">Contato</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Redes sociais</h4>
+          <div class="social-links" id="social-links">
+            <!-- carregado via JS -->
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span id="footer-email">contato@neoestilo.com.br</span> &nbsp;|&nbsp;
+        <span id="footer-telefone">+55 11 99999-9999</span><br>
+        <small>© 2026 Neo Estilo. Todos os direitos reservados.</small>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script>
+    function escapeHtml(txt) {
+      return String(txt == null ? '' : txt)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function cartaoProduto(p) {
+      const tag = p.tag ? `<div class="card-badge badge-${p.tag.toLowerCase().includes('promo') ? 'promocao' : 'lancamento'}">${escapeHtml(p.tag)}</div>` : '';
+      const esgotado = p.estoque <= 0 ? '<div class="card-esgotado">Esgotado</div>' : '';
+      return `
+        <a href="produto.html?id=${encodeURIComponent(p.id)}" class="card-produto">
+          <div class="card-imagem">
+            <img src="${escapeHtml((p.imagens && p.imagens[0]) || 'https://via.placeholder.com/300x375?text=Produto')}" alt="${escapeHtml(p.nome)}" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/${encodeURIComponent(p.id)}/600/750'">
+            ${tag}${esgotado}
+          </div>
+          <div class="card-conteudo">
+            <div class="card-categoria">${escapeHtml(p.categoria)}</div>
+            <div class="card-nome">${escapeHtml(p.nome)}</div>
+            <div class="card-precos">
+              <span class="card-preco-atual">${window.formatarPreco(p.precoPromocional || p.preco)}</span>
+              ${p.precoAntigo ? `<span class="card-preco-antigo">${window.formatarPreco(p.precoAntigo)}</span>` : ''}
+            </div>
+          </div>
+        </a>`;
+    }
+
+    async function carregarDestaques() {
+      try {
+        const produtos = await window.apiFetch('/products');
+        const grid = document.getElementById('grid-destaques');
+        const destaques = produtos.filter(p => p.tag || p.precoAntigo).slice(0, 6);
+        const lista = destaques.length ? destaques : produtos.slice(0, 6);
+        grid.innerHTML = lista.map(cartaoProduto).join('');
+        preencherProdutosFeedback(produtos);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function carregarCategorias() {
+      try {
+        const cats = await window.apiFetch('/categories');
+        const grid = document.getElementById('grid-categorias');
+        grid.innerHTML = cats.map(c => `
+          <a href="loja.html?categoria=${encodeURIComponent(c.nome)}" class="categoria-card" data-nome="${escapeHtml(c.nome)}">
+            <img src="https://picsum.photos/seed/${encodeURIComponent(c.slug || c.nome)}/600/600" alt="${escapeHtml(c.nome)}" loading="lazy">
+          </a>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // ---------- Feedbacks ----------
+    let notaFeedback = 5;
+
+    function renderEstrelas() {
+      const el = document.getElementById('estrelas');
+      if (!el) return;
+      el.innerHTML = [1, 2, 3, 4, 5].map(n =>
+        '<button type="button" class="estrela ' + (n <= notaFeedback ? 'ativa' : '') + '" data-nota="' + n + '" aria-label="' + n + ' de 5">★</button>'
+      ).join('');
+      el.querySelectorAll('.estrela').forEach(b => {
+        b.onclick = () => { notaFeedback = Number(b.dataset.nota); renderEstrelas(); };
+      });
+    }
+
+    // Quando a pessoa entra com o Google, o nome do feedback já vem preenchido.
+    function preencherNomeFeedback() {
+      const campo = document.querySelector('#form-feedback input[name="nome"]');
+      const dica = document.getElementById('feedback-dica-google');
+      const usuario = window.state && window.state.user;
+      if (!campo) return;
+      if (usuario) {
+        campo.value = usuario.nome || '';
+        campo.readOnly = true;
+        campo.title = 'Nome da sua conta';
+        if (dica) dica.style.display = 'none';
+      } else {
+        campo.readOnly = false;
+        if (dica) dica.style.display = '';
+      }
+    }
+
+    function preencherProdutosFeedback(produtos) {
+      const sel = document.getElementById('feedback-produto');
+      if (!sel) return;
+      const atual = sel.value;
+      sel.innerHTML = '<option value="">Sobre a loja</option>' + produtos.map(p =>
+        '<option value="' + p.id + '">' + escapeHtml(p.nome) + '</option>'
+      ).join('');
+      sel.value = atual || '';
+    }
+
+    document.getElementById('form-feedback').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const btn = document.getElementById('btn-feedback');
+      const body = {
+        nome: (window.state && window.state.user && window.state.user.nome) || f.nome.value.trim(),
+        cidade: f.cidade.value.trim(),
+        nota: notaFeedback,
+        mensagem: f.mensagem.value.trim(),
+        produtoId: f.produtoId.value || null
+      };
+      if (!body.nome || !body.mensagem) { window.toast('Preencha nome e mensagem.', 'erro'); return; }
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+      try {
+        await window.apiFetch('/feedbacks', { method: 'POST', body: body });
+        f.reset();
+        notaFeedback = 5;
+        renderEstrelas();
+        window.toast('Feedback enviado. Obrigado pela sua opinião!');
+      } catch (err) {
+        window.toast(err.message || 'Erro ao enviar feedback.', 'erro');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar feedback';
+      }
+    };
+
+    document.getElementById('form-newsletter').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = e.target.email.value.trim();
+      try {
+        await window.apiFetch('/leads', { method: 'POST', body: { nome: 'Newsletter', email, interesse: 'newsletter', mensagem: 'Cadastro via newsletter' } });
+        e.target.reset();
+        toast('Cadastro realizado com sucesso!');
+      } catch (err) {
+        toast(err.message || 'Erro ao cadastrar.', 'erro');
+      }
+    };
+
+    // Atualização em tempo real
+    window.onProdutosAtualizados = function() { carregarDestaques(); };
+    window.onCategoriasAtualizadas = function() { carregarCategorias(); };
+    renderEstrelas();
+    preencherNomeFeedback();
+    carregarDestaques();
+    carregarCategorias();
+
+    // O nome aparece quando a conta termina de carregar (ex.: volta do Google).
+    document.addEventListener('DOMContentLoaded', preencherNomeFeedback);
+    window.addEventListener('storage', preencherNomeFeedback);
+  </script>
+</body>
+</html>

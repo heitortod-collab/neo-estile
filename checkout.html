@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Finalizar compra — Neo Estilo">
+  <title>Finalizar compra | Neo Estilo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .checkout-layout { display:grid; grid-template-columns: 1fr 420px; gap: var(--espaco-lg); align-items:start; }
+    .formulario { background:var(--branco); border:1px solid var(--borda); border-radius:var(--raio); padding:1.5rem; }
+    .formulario h2 { font-size:1.25rem; margin-bottom:1rem; color:var(--cinza-escuro); }
+    .form-grid { display:grid; grid-template-columns: 1fr 1fr; gap:1rem; }
+    .campo { margin-bottom:1rem; }
+    .campo label { display:block; font-size:0.85rem; font-weight:600; color:var(--cinza-escuro); margin-bottom:0.4rem; }
+    .campo input, .campo select { width:100%; padding:0.75rem 1rem; border:1px solid var(--borda); border-radius:8px; outline:none; font-size:0.95rem; }
+    .campo input:focus, .campo select:focus { border-color:var(--cor-primaria); box-shadow:0 0 0 3px rgba(185,28,80,0.1); }
+    .campo-col { grid-column: span 2; }
+    .erro-msg { color:var(--erro); font-size:0.8rem; margin-top:0.25rem; display:none; }
+    .pagamento-tabs { display:flex; gap:0.5rem; margin-bottom:1rem; border-bottom:1px solid var(--borda); padding-bottom:0.75rem; }
+    .pagamento-tabs button { padding:0.5rem 1rem; border:none; background:transparent; color:var(--cinza-medio); font-weight:600; font-size:0.9rem; cursor:pointer; border-bottom:2px solid transparent; }
+    .pagamento-tabs button.ativo { color:var(--cor-primaria); border-bottom-color:var(--cor-primaria); }
+    .pagamento-campo { display:none; margin-top:0.75rem; }
+    .pagamento-campo.ativo { display:block; }
+    .cartao-nums { display:flex; gap:0.75rem; }
+    .cartao-nums .campo { flex:1; margin-bottom:0; }
+    .resumo-pedido { background:var(--cinza-claro); border:1px solid var(--borda); border-radius:var(--raio); padding:1.5rem; }
+    .resumo-pedido h3 { font-size:1.1rem; margin-bottom:1rem; border-bottom:1px solid var(--borda); padding-bottom:0.75rem; }
+    .item-resumo { display:flex; justify-content:space-between; gap:1rem; margin-bottom:0.75rem; font-size:0.95rem; }
+    .item-resumo img { width:48px; height:60px; object-fit:cover; border-radius:6px; background:var(--branco); border:1px solid var(--borda); flex-shrink:0; }
+    .item-resumo div { flex:1; min-width:0; }
+    .item-resumo .nome { font-weight:600; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .item-resumo .detalhe { font-size:0.8rem; color:var(--texto-suave); }
+    .linha-total { display:flex; justify-content:space-between; font-weight:700; font-size:1.1rem; color:var(--texto); margin-top:1rem; padding-top:1rem; border-top:1px solid var(--borda); }
+    .btn-confirmar { width:100%; padding:1.1rem; font-size:1.05rem; margin-top:1rem; }
+    @media (max-width:900px){ .checkout-layout{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header>
+    <div class="header-inner container">
+      <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+      <nav class="nav-links"><a href="index.html">Início</a><a href="loja.html">Loja</a></nav>
+      <div class="nav-acoes">
+        <a href="login.html" id="nav-login" class="btn btn--fantasma">Entrar</a>
+        <div id="nav-user" style="display:none;">
+          <span id="nav-user-name" style="font-weight:600;font-size:0.9rem;"></span>
+          <button id="btn-logout" class="btn btn--fantasma" style="color:var(--erro);margin-left:0.5rem;">Sair</button>
+        </div>
+        <a href="wishlist.html" class="icon-btn" aria-label="Favoritos">❤️ <span id="wishlist-count" class="cart-count">0</span></a>
+        <button class="icon-btn" aria-label="Carrinho" onclick="abrirDrawerCarrinho()">
+          🛍 <span id="cart-count" class="cart-count">0</span>
+        </button>
+        <button class="menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <h1 style="font-size:1.75rem; margin-bottom:1.5rem;">Finalizar compra</h1>
+
+      <div id="aviso-vazio" style="background:rgba(255,115,115,0.12);border:1px solid rgba(255,115,115,0.35);color:var(--erro);padding:1rem;border-radius:var(--raio);margin-bottom:1.5rem;display:none;">
+        Sua sacola está vazia. <a href="loja.html" style="color:var(--cor-primaria);font-weight:600;">Volte para a loja</a>.
+      </div>
+
+      <div class="checkout-layout">
+        <form id="form-checkout" class="formulario" novalidate>
+          <h2>Dados de entrega</h2>
+          <div class="form-grid">
+            <div class="campo">
+              <label>Nome completo</label>
+              <input name="nome" required placeholder="Maria Silva">
+              <div class="erro-msg" id="erro-nome">Nome é obrigatório.</div>
+            </div>
+            <div class="campo">
+              <label>E-mail</label>
+              <input name="email" type="email" required placeholder="seu@email.com">
+              <div class="erro-msg" id="erro-email">E-mail inválido.</div>
+            </div>
+            <div class="campo-col">
+              <label>CEP</label>
+              <input name="cep" placeholder="00000-000" maxlength="9">
+              <button type="button" id="btn-buscar-cep" class="btn btn--fantasma" style="padding:0.2rem 0; font-size:0.85rem;">Buscar endereço</button>
+            </div>
+            <div class="campo">
+              <label>Endereço</label>
+              <input name="endereco" required placeholder="Rua das Flores, 123">
+            </div>
+            <div class="campo">
+              <label>Complemento</label>
+              <input name="complemento" placeholder="Apto 101">
+            </div>
+            <div class="campo">
+              <label>Cidade</label>
+              <input name="cidade" required placeholder="São Paulo">
+            </div>
+            <div class="campo">
+              <label>Estado (UF)</label>
+              <input name="uf" required placeholder="SP" maxlength="2" style="text-transform:uppercase;">
+            </div>
+          </div>
+
+          <h2 style="margin-top:1.5rem;">Pagamento (simulado)</h2>
+          <div class="pagamento-tabs">
+            <button type="button" class="ativo" onclick="selPagamento('cartao')">Cartão de crédito</button>
+            <button type="button" onclick="selPagamento('pix')">Pix</button>
+            <button type="button" onclick="selPagamento('boleto')">Boleto</button>
+          </div>
+          <div id="pag-cartao" class="pagamento-campo ativo">
+            <div class="cartao-nums">
+              <div class="campo"><label>Número do cartão</label><input name="cartao" placeholder="1234 5678 9012 3456" maxlength="19"></div>
+              <div class="campo"><label>Validade</label><input name="validade" placeholder="MM/AA" maxlength="5"></div>
+              <div class="campo"><label>CVV</label><input name="cvv" placeholder="123" maxlength="3"></div>
+            </div>
+            <div class="campo-col"><label>Nome no cartão</label><input name="nomecartao" placeholder="MARIA SILVA"></div>
+          </div>
+          <div id="pag-pix" class="pagamento-campo">
+            <p style="font-size:0.9rem;color:var(--texto-suave);">Ao confirmar, um código Pix será gerado para pagamento.</p>
+          </div>
+          <div id="pag-boleto" class="pagamento-campo">
+            <p style="font-size:0.9rem;color:var(--texto-suave);">Ao confirmar, um boleto será gerado para pagamento.</p>
+          </div>
+
+          <button type="submit" id="btn-confirmar" class="btn btn--primario btn-confirmar">Confirmar pedido</button>
+        </form>
+
+        <div class="resumo-pedido">
+          <h3>Resumo do pedido</h3>
+          <div id="resumo-itens"></div>
+          <div class="linha-total"><span>Total</span><span id="resumo-total">R$ 0,00</span></div>
+          <p style="font-size:0.85rem;color:var(--texto-suave);margin-top:1rem;">O pedido será confirmado após o pagamento.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/common.js"></script>
+  <script>
+    function selPagamento(tipo) {
+      document.querySelectorAll('.pagamento-tabs button').forEach(function(b){
+        b.classList.toggle('ativo', b.textContent.toLowerCase().includes(tipo==='cartao'?'cartão':tipo==='pix'?'pix':'boleto'));
+      });
+      ['cartao','pix','boleto'].forEach(function(t) {
+        const el = document.getElementById('pag-'+t);
+        if (el) el.classList.toggle('ativo', t===tipo);
+      });
+    }
+
+    async function carregar() {
+      if (state.cart.length === 0) {
+        document.getElementById('aviso-vazio').style.display = 'block';
+        document.getElementById('form-checkout').style.display = 'none';
+        document.querySelector('.resumo-pedido').style.display = 'none';
+        return;
+      }
+      let subtotal = 0;
+      const itensEl = document.getElementById('resumo-itens');
+      state.cart.forEach(function(item) { subtotal += item.preco * item.quantidade; });
+      itensEl.innerHTML = state.cart.map(function(item) {
+        return '<div class="item-resumo">' +
+          '<img src="' + (item.imagem||'https://via.placeholder.com/48x60?text=P') + '" alt="' + item.nome + '">' +
+          '<div>' +
+          '<div class="nome">' + item.nome + '</div>' +
+          '<div class="detalhe">' + item.tamanho + ' • ' + item.cor + ' • ' + item.quantidade + 'x</div>' +
+          '</div>' +
+          '<div>' + window.formatarPreco(item.preco * item.quantidade) + '</div>' +
+          '</div>';
+      }).join('');
+      const freteGratis = Number(window.state.config.frete_gratis_valor || 200);
+      const frete = subtotal >= freteGratis ? 0 : 25.90;
+      document.getElementById('resumo-total').textContent = window.formatarPreco(subtotal + frete);
+
+      if (state.user) {
+        const form = document.getElementById('form-checkout');
+        form.nome.value = state.user.nome || '';
+        form.email.value = state.user.email || '';
+      }
+
+      document.getElementById('form-checkout').onsubmit = async function(e) {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const dados = Object.fromEntries(fd);
+        if (!dados.nome || !dados.email || !dados.endereco || !dados.cidade || !dados.uf) {
+          toast('Preencha todos os campos obrigatórios.', 'erro');
+          return;
+        }
+        if (!/^\S+@\S+\.\S+$/.test(dados.email)) { toast('E-mail inválido.', 'erro'); return; }
+        const btn = document.getElementById('btn-confirmar');
+        btn.disabled = true; btn.textContent = 'Processando...';
+        try {
+          const subtotal2 = state.cart.reduce(function(s,i){return s + i.preco*i.quantidade;},0);
+          const freteGratis2 = Number(window.state.config.frete_gratis_valor || 200);
+          const frete2 = subtotal2 >= freteGratis2 ? 0 : 25.90;
+          const pagamento = dados.cartao ? 'cartao' : (dados.pix ? 'pix' : 'boleto');
+          const endereco = dados.endereco + ', ' + (dados.complemento||'') + ' - ' + dados.cidade + '/' + dados.uf + ', CEP ' + (dados.cep||'');
+          const body = {
+            clienteId: state.user ? state.user.id : null,
+            clienteNome: dados.nome,
+            clienteEmail: dados.email,
+            itens: state.cart.map(function(i) { return { id: i.id, nome: i.nome, preco: i.preco, quantidade: i.quantidade, cor: i.cor, tamanho: i.tamanho }; }),
+            total: subtotal2 + frete2,
+            endereco: endereco,
+            pagamento: pagamento
+          };
+          const res = await window.apiFetch('/orders', { method: 'POST', body: body });
+          state.cart = []; salvarCart(); atualizarBadgeCart();
+          localStorage.setItem('ultimoPedido', JSON.stringify({ ...res.pedido, total: body.total }));
+          window.location.href = 'sucesso.html';
+        } catch (err) {
+          toast(err.message || 'Erro ao finalizar compra.', 'erro');
+          btn.disabled = false; btn.textContent = 'Confirmar pedido';
+        }
+      };
+    }
+    window.addEventListener('DOMContentLoaded', carregar);
+  </script>
+</body>
+</html>

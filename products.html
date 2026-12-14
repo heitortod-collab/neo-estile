@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produtos | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html" class="ativo"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Gerenciamento de Produtos</div>
+          <div class="page-subtitle">Cadastre, edite e exclua produtos da loja</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info"><div class="user-nome" id="user-nome">—</div><div class="user-email" id="user-email">—</div></div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <a href="#" class="btn btn-primario btn-novo" id="btn-novo-produto">+ Novo produto</a>
+        <div class="busca-admin"><input type="search" id="busca-prod" placeholder="Buscar produtos..."></div>
+      </div>
+
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:6%;">Imagem</th>
+              <th>Produto</th>
+              <th style="width:14%;">Categoria</th>
+              <th style="width:14%;">Preço</th>
+              <th style="width:10%;">Estoque</th>
+              <th style="width:14%;">Tag</th>
+              <th style="width:12%;">Ativo</th>
+              <th style="width:16%;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-produtos"></tbody>
+        </table>
+      </div>
+      <div id="vazio-produtos" class="vazio" style="display:none;">
+        <p>Nenhum produto encontrado.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-produto">
+    <div class="modal-conteudo">
+      <button class="modal-fechar" id="fechar-modal-prod">✕</button>
+      <h3 id="modal-titulo-prod">Novo produto</h3>
+      <form id="form-produto" novalidate>
+        <input type="hidden" id="prod-id">
+        <div class="campo">
+          <span class="modal-label">Nome</span>
+          <input name="nome" required placeholder="Vestido Midi Seda">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Categoria</span>
+          <select name="categoria" id="cat-select" required></select>
+        </div>
+        <div class="colunas-opcoes">
+          <div class="campo">
+            <span class="modal-label">Preço (R$)</span>
+            <input name="preco" type="number" step="0.01" required placeholder="0,00">
+          </div>
+          <div class="campo">
+            <span class="modal-label">Preço antigo (opcional)</span>
+            <input name="precoAntigo" type="number" step="0.01" placeholder="0,00">
+          </div>
+        </div>
+        <div class="campo">
+          <span class="modal-label">Estoque</span>
+          <input name="estoque" type="number" min="0" required placeholder="0">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Cores disponíveis (separadas por vírgula)</span>
+          <input name="cores" placeholder="Preto, Verde Esmeralda, Rosa">
+          <div style="font-size:0.8rem;color:var(--admin-texto-suave);">Ex: Preto, Verde, Rosa</div>
+        </div>
+        <div class="campo">
+          <span class="modal-label">Tamanhos disponíveis (separados por vírgula)</span>
+          <input name="tamanhos" placeholder="P, M, G, GG">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Descrição</span>
+          <textarea name="descricao" required placeholder="Descreva a peça..."></textarea>
+        </div>
+        <div class="campo">
+          <span class="modal-label">Imagens (URLs, uma por linha)</span>
+          <textarea name="imagens" rows="3" placeholder="https://exemplo.com/img1.jpg"></textarea>
+          <div class="img-preview" id="preview-imgs"></div>
+        </div>
+        <div class="campo">
+          <span class="modal-label">Tag</span>
+          <select name="tag">
+            <option value="">Nenhuma</option>
+            <option value="Lançamento">Lançamento</option>
+            <option value="Promoção">Promoção</option>
+          </select>
+        </div>
+        <div class="campo checkbox" style="margin-top:0.5rem;">
+          <input type="checkbox" name="ativo" id="prod-ativo" checked>
+          <label for="prod-ativo">Produto ativo (aparece na loja pública)</label>
+        </div>
+        <div class="acoes-form">
+          <button type="button" class="btn" id="fechar-modal-prod2">Cancelar</button>
+          <button type="submit" class="btn btn-primario" id="btn-salvar-prod">Salvar produto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var produtos = [];
+    var categorias = [];
+    var editandoId = null;
+    var previewEl = document.getElementById('preview-imgs');
+    var imagensInput = document.querySelector('textarea[name="imagens"]');
+
+    function atualizarPreview() {
+      if (!previewEl || !imagensInput) return;
+      var urls = imagensInput.value.split('\n').map(function(u) { return u.trim(); }).filter(Boolean);
+      previewEl.innerHTML = urls.map(function(u, i) {
+        return '<div class="img-preview-item"><img src="' + u + '" alt="preview"><button onclick="window.removerImgPreview(' + i + ')">✕</button></div>';
+      }).join('');
+    }
+
+    window.removerImgPreview = function(i) {
+      if (!imagensInput) return;
+      var urls = imagensInput.value.split('\n').map(function(u) { return u.trim(); }).filter(Boolean);
+      urls.splice(i, 1);
+      imagensInput.value = urls.join('\n');
+      atualizarPreview();
+    };
+
+    if (imagensInput) {
+      imagensInput.addEventListener('input', atualizarPreview);
+    }
+
+    async function carregar() {
+      try {
+        var resultado = await Promise.all([
+          apiFetch('/admin/products'),
+          apiFetch('/admin/categories'),
+        ]);
+        produtos = resultado[0];
+        categorias = resultado[1];
+        renderCategoriasSelect();
+        renderTabela();
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar produtos.', 'erro');
+      }
+    }
+
+    function renderCategoriasSelect() {
+      var sel = document.getElementById('cat-select');
+      if (!sel) return;
+      sel.innerHTML = categorias.map(function(c) {
+        return '<option value="' + c.nome + '">' + c.nome + (c.ativo ? '' : ' (inativa)') + '</option>';
+      }).join('');
+    }
+
+    function renderTabela() {
+      var q = document.getElementById('busca-prod').value.toLowerCase();
+      var lista = produtos.filter(function(p) {
+        return !q || p.nome.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q);
+      });
+      var tbody = document.getElementById('tbody-produtos');
+      var vazio = document.getElementById('vazio-produtos');
+      if (!tbody) return;
+      if (lista.length === 0) {
+        tbody.innerHTML = '';
+        if (vazio) vazio.style.display = 'block';
+        return;
+      }
+      if (vazio) vazio.style.display = 'none';
+      tbody.innerHTML = lista.map(function(p) {
+        var primeiraImagem = (p.imagens && p.imagens[0]) || 'https://via.placeholder.com/40';
+        var precoAntigoHtml = p.precoAntigo ? ' <span style="font-size:0.75rem;color:var(--admin-texto-suave);text-decoration:line-through;">de ' + formatarPreco(p.precoAntigo) + '</span>' : '';
+        var tagHtml = p.tag ? '<span class="tag-chip tag-' + (p.tag.toLowerCase().includes('promo') ? 'promocao' : 'lancamento') + '">' + p.tag + '</span>' : '—';
+        var ativoClasse = p.ativo ? 'ativo-sim' : 'ativo-nao';
+        var ativoTexto = p.ativo ? 'Sim' : 'Não';
+        return '<tr>' +
+          '<td><img class="thumb" src="' + primeiraImagem + '" alt=""></td>' +
+          '<td><strong>' + p.nome + '</strong></td>' +
+          '<td>' + p.categoria + '</td>' +
+          '<td>' + formatarPreco(p.precoPromocional || p.preco) + precoAntigoHtml + '</td>' +
+          '<td style="font-weight:700;color:' + (p.estoque <= 5 ? 'var(--admin-erro)' : 'var(--texto-suave)') + '">' + p.estoque + '</td>' +
+          '<td>' + tagHtml + '</td>' +
+          '<td><span class="ativo-chip ' + ativoClasse + '">' + ativoTexto + '</span></td>' +
+          '<td>' +
+          '<div class="acoes-linha">' +
+          '<button class="btn btn-mini" onclick="window.editarProduto(\'' + p.id + '\')" title="Editar">✎</button>' +
+          '<button class="btn btn-mini btn-perigo" onclick="window.excluirProduto(\'' + p.id + '\')" title="Excluir">🗑</button>' +
+          '</div>' +
+          '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    window.editarProduto = function(id) {
+      var p = produtos.find(function(x) { return x.id === id; });
+      if (!p) return;
+      editandoId = id;
+      var modalTitulo = document.getElementById('modal-titulo-prod');
+      if (modalTitulo) modalTitulo.textContent = 'Editar produto';
+      var prodId = document.getElementById('prod-id');
+      if (prodId) prodId.value = p.id;
+      var inputNome = document.querySelector('input[name="nome"]');
+      if (inputNome) inputNome.value = p.nome;
+      var catSelect = document.getElementById('cat-select');
+      if (catSelect) catSelect.value = p.categoria;
+      var inputPreco = document.querySelector('input[name="preco"]');
+      if (inputPreco) inputPreco.value = p.preco;
+      var inputPrecoAntigo = document.querySelector('input[name="precoAntigo"]');
+      if (inputPrecoAntigo) inputPrecoAntigo.value = p.precoAntigo || '';
+      var inputEstoque = document.querySelector('input[name="estoque"]');
+      if (inputEstoque) inputEstoque.value = p.estoque;
+      var inputCores = document.querySelector('input[name="cores"]');
+      if (inputCores) inputCores.value = (p.cores || []).join(', ');
+      var inputTamanhos = document.querySelector('input[name="tamanhos"]');
+      if (inputTamanhos) inputTamanhos.value = (p.tamanhos || []).join(', ');
+      var textareaDescricao = document.querySelector('textarea[name="descricao"]');
+      if (textareaDescricao) textareaDescricao.value = p.descricao;
+      var textareaImagens = document.querySelector('textarea[name="imagens"]');
+      if (textareaImagens) textareaImagens.value = (p.imagens || []).join('\n');
+      atualizarPreview();
+      var selectTag = document.querySelector('select[name="tag"]');
+      if (selectTag) selectTag.value = p.tag || '';
+      var chkAtivo = document.getElementById('prod-ativo');
+      if (chkAtivo) chkAtivo.checked = p.ativo !== false;
+      var modal = document.getElementById('modal-produto');
+      if (modal) modal.classList.add('ativo');
+    };
+
+    window.excluirProduto = async function(id) {
+      if (!confirm('Excluir este produto? Esta ação não pode ser desfeita.')) return;
+      try {
+        await apiFetch('/admin/products/' + id, { method: 'DELETE' });
+        toast('Produto excluído.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro ao excluir.', 'erro');
+      }
+    };
+
+    var btnNovoProduto = document.getElementById('btn-novo-produto');
+    if (btnNovoProduto) {
+      btnNovoProduto.onclick = function(e) {
+        e.preventDefault();
+        editandoId = null;
+        var modalTitulo = document.getElementById('modal-titulo-prod');
+        if (modalTitulo) modalTitulo.textContent = 'Novo produto';
+        var form = document.getElementById('form-produto');
+        if (form) form.reset();
+        var prodId = document.getElementById('prod-id');
+        if (prodId) prodId.value = '';
+        var catSelect = document.getElementById('cat-select');
+        if (catSelect) catSelect.selectedIndex = 0;
+        var chkAtivo = document.getElementById('prod-ativo');
+        if (chkAtivo) chkAtivo.checked = true;
+        if (previewEl) previewEl.innerHTML = '';
+        var modal = document.getElementById('modal-produto');
+        if (modal) modal.classList.add('ativo');
+      };
+    }
+
+    var fecharModalProd = document.getElementById('fechar-modal-prod');
+    if (fecharModalProd) {
+      fecharModalProd.onclick = function() {
+        var modal = document.getElementById('modal-produto');
+        if (modal) modal.classList.remove('ativo');
+      };
+    }
+
+    var fecharModalProd2 = document.getElementById('fechar-modal-prod2');
+    if (fecharModalProd2) {
+      fecharModalProd2.onclick = function() {
+        var modal = document.getElementById('modal-produto');
+        if (modal) modal.classList.remove('ativo');
+      };
+    }
+
+    var modalProduto = document.getElementById('modal-produto');
+    if (modalProduto) {
+      modalProduto.addEventListener('click', function(e) {
+        if (e.target === modalProduto) modalProduto.classList.remove('ativo');
+      });
+    }
+
+    var formProduto = document.getElementById('form-produto');
+    if (formProduto) {
+      formProduto.onsubmit = async function(e) {
+        e.preventDefault();
+        var fd = new FormData(e.target);
+        var cores = fd.get('cores').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        var tamanhos = fd.get('tamanhos').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+        var imagens = fd.get('imagens').split('\n').map(function(s) { return s.trim(); }).filter(Boolean);
+        var precoAntigo = fd.get('precoAntigo');
+        var body = {
+          nome: fd.get('nome'),
+          categoria: fd.get('categoria'),
+          preco: Number(fd.get('preco')),
+          precoAntigo: precoAntigo ? Number(precoAntigo) : null,
+          estoque: Number(fd.get('estoque')),
+          descricao: fd.get('descricao'),
+          cores: cores,
+          tamanhos: tamanhos,
+          imagens: imagens,
+          tag: fd.get('tag') || null,
+          ativo: document.getElementById('prod-ativo').checked
+        };
+        try {
+          if (editandoId) {
+            await apiFetch('/admin/products/' + editandoId, { method: 'PUT', body: body });
+            toast('Produto atualizado.');
+          } else {
+            await apiFetch('/admin/products', { method: 'POST', body: body });
+            toast('Produto criado.');
+          }
+          var modal = document.getElementById('modal-produto');
+          if (modal) modal.classList.remove('ativo');
+          carregar();
+        } catch (err) {
+          toast(err.message || 'Erro ao salvar.', 'erro');
+        }
+      };
+    }
+
+    var buscaProd = document.getElementById('busca-prod');
+    if (buscaProd) {
+      buscaProd.addEventListener('input', renderTabela);
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (!verificarSessao()) return;
+      carregar();
+    });
+  </script>
+</body>
+</html>

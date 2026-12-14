@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html" class="ativo"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Gerenciamento de Clientes</div>
+          <div class="page-subtitle">Liste clientes e visualize o histórico de pedidos</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info"><div class="user-nome" id="user-nome">—</div><div class="user-email" id="user-email">—</div></div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th style="width:26%;">E-mail</th>
+              <th style="width:14%;">Papel</th>
+              <th style="width:16%;">Cadastro</th>
+              <th style="width:14%;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-clientes"></tbody>
+        </table>
+      </div>
+      <div id="vazio-user" class="vazio" style="display:none;"><p>Nenhum cliente cadastrado.</p></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-user" style="max-width:720px;">
+    <div class="modal-conteudo">
+      <button class="modal-fechar" id="fechar-modal-user">✕</button>
+      <h3 id="modal-titulo-user">Histórico de pedidos</h3>
+      <div style="font-size:0.85rem;color:var(--admin-texto-suave);margin-bottom:1rem;"><strong id="user-nome-modal">—</strong> <span id="user-email-modal" style="font-weight:400;font-size:0.85rem;color:var(--admin-texto-suave);">—</span></div>
+      <div id="user-pedidos" style="max-height:400px;overflow-y:auto;"></div>
+      <p id="user-sem-pedidos" style="color:var(--admin-texto-suave);text-align:center;padding:1.5rem;">Este cliente ainda não tem pedidos.</p>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var users = [];
+    var pedidos = [];
+
+    async function carregar() {
+      try {
+        var resultado = await Promise.all([
+          apiFetch('/admin/users'),
+          apiFetch('/admin/orders'),
+        ]);
+        users = resultado[0];
+        pedidos = resultado[1];
+        render();
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar clientes.', 'erro');
+      }
+    }
+
+    function render() {
+      var tbody = document.getElementById('tbody-clientes');
+      var vazio = document.getElementById('vazio-user');
+      if (!tbody) return;
+      var clientes = users.filter(function(u) { return u.papel === 'cliente'; });
+      if (clientes.length === 0) {
+        tbody.innerHTML = '';
+        if (vazio) vazio.style.display = 'block';
+        return;
+      }
+      if (vazio) vazio.style.display = 'none';
+      tbody.innerHTML = clientes.map(function(u) {
+        var nPedidos = pedidos.filter(function(p) { return p.clienteId === u.id || p.clienteEmail === u.email; }).length;
+        var gasto = pedidos.filter(function(p) { return p.clienteId === u.id || p.clienteEmail === u.email; }).reduce(function(s, p) { return s + p.total; }, 0);
+        return '<tr>' +
+          '<td><strong>' + u.nome + '</strong></td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + u.email + '</td>' +
+          '<td><span class="badge badge-ativo">' + u.papel + '</span></td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + formatarData(u.criadoEm) + '</td>' +
+          '<td>' +
+          '<div class="acoes-linha">' +
+          '<button class="btn btn-mini" onclick="window.verHistorico(\'' + u.id + '\',\'' + u.nome + '\',\'' + u.email + '\')" title="Histórico">📋</button>' +
+          '</div>' +
+          '<div style="font-size:0.78rem;color:var(--admin-texto-suave);margin-top:0.25rem;">' + nPedidos + ' pedido(s) • ' + formatarPreco(gasto) + '</div>' +
+          '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    window.verHistorico = function(id, nome, email) {
+      var elNome = document.getElementById('user-nome-modal');
+      if (elNome) elNome.textContent = nome;
+      var elEmail = document.getElementById('user-email-modal');
+      if (elEmail) elEmail.textContent = '(' + email + ')';
+      var lista = pedidos.filter(function(p) { return p.clienteId === id || p.clienteEmail === email; });
+      var container = document.getElementById('user-pedidos');
+      var vazio = document.getElementById('user-sem-pedidos');
+      if (lista.length === 0) {
+        if (container) container.innerHTML = '';
+        if (vazio) vazio.style.display = 'block';
+        return;
+      }
+      if (vazio) vazio.style.display = 'none';
+      if (container) {
+        container.innerHTML = lista.map(function(p) {
+          return '<div class="historico-item">' +
+            '<div>#' + p.id + '</div>' +
+            '<div>' + formatarData(p.criadoEm) + '</div>' +
+            '<div>' + formatarPreco(p.total) + ' <span style="font-weight:400;font-size:0.8rem;color:var(--admin-texto-suave);">• ' + p.status + '</span></div>' +
+            '</div>';
+        }).join('');
+      }
+      var modal = document.getElementById('modal-user');
+      if (modal) modal.classList.add('ativo');
+    };
+
+    var fecharModalUser = document.getElementById('fechar-modal-user');
+    if (fecharModalUser) {
+      fecharModalUser.onclick = function() {
+        var modal = document.getElementById('modal-user');
+        if (modal) modal.classList.remove('ativo');
+      };
+    }
+
+    var modalUser = document.getElementById('modal-user');
+    if (modalUser) {
+      modalUser.addEventListener('click', function(e) {
+        if (e.target === modalUser) modalUser.classList.remove('ativo');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (!verificarSessao()) return;
+      carregar();
+    });
+  </script>
+</body>
+</html>

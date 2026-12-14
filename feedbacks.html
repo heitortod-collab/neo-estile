@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedbacks | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html" class="ativo"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Feedbacks</div>
+          <div class="page-subtitle">Aprove ou recuse os feedbacks enviados na loja</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info"><div class="user-nome" id="user-nome">—</div><div class="user-email" id="user-email">—</div></div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primario btn-mini filtro-status ativo" data-status="">Todos</button>
+          <button type="button" class="btn btn-mini filtro-status" data-status="pendente">Aguardando</button>
+          <button type="button" class="btn btn-mini filtro-status" data-status="aprovado">Aprovados</button>
+        </div>
+        <div class="busca-admin"><input type="search" id="busca-feedback" placeholder="Buscar por nome ou peça..."></div>
+      </div>
+
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th style="width:12%;">Nota</th>
+              <th>Peça</th>
+              <th>Mensagem</th>
+              <th style="width:12%;">Status</th>
+              <th style="width:18%;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-feedbacks"></tbody>
+        </table>
+      </div>
+      <div id="vazio-feedbacks" class="vazio" style="display:none;"><p>Nenhum feedback encontrado.</p></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var listaFeedbacks = [];
+    var produtosMapa = {};
+    var statusFiltro = '';
+
+    function estrelas(nota) {
+      var n = Math.max(0, Math.min(5, Number(nota) || 0));
+      return '<span class="nota-admin">' + '★'.repeat(n) + '☆'.repeat(5 - n) + '</span>';
+    }
+
+    async function carregar() {
+      try {
+        var resultados = await Promise.all([
+          apiFetch('/admin/feedbacks'),
+          apiFetch('/admin/products')
+        ]);
+        listaFeedbacks = resultados[0];
+        produtosMapa = {};
+        resultados[1].forEach(function(p) { produtosMapa[p.id] = p.nome; });
+        render();
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar feedbacks.', 'erro');
+      }
+    }
+
+    function render() {
+      var q = (document.getElementById('busca-feedback').value || '').toLowerCase();
+      var tbody = document.getElementById('tbody-feedbacks');
+      var vazio = document.getElementById('vazio-feedbacks');
+      var lista = listaFeedbacks.filter(function(f) {
+        if (statusFiltro === 'pendente' && f.aprovado) return false;
+        if (statusFiltro === 'aprovado' && !f.aprovado) return false;
+        var nome = (f.nome || '').toLowerCase();
+        var peca = (produtosMapa[f.produtoId] || '').toLowerCase();
+        return !q || nome.indexOf(q) !== -1 || peca.indexOf(q) !== -1;
+      });
+
+      if (lista.length === 0) {
+        tbody.innerHTML = '';
+        vazio.style.display = 'block';
+        return;
+      }
+      vazio.style.display = 'none';
+      tbody.innerHTML = lista.map(function(f) {
+        var acoes = f.aprovado
+          ? '<button class="btn btn-mini" onclick="window.aprovar(\'' + f.id + '\', false)" title="Recusar">Recusar</button>'
+          : '<button class="btn btn-mini btn-primario" onclick="window.aprovar(\'' + f.id + '\', true)" title="Aprovar">Aprovar</button>';
+        return '<tr>' +
+          '<td><strong>' + (f.nome || '—') + '</strong><br><span style="font-size:0.78rem;color:var(--admin-texto-suave);">' + (f.cidade || 'Sem cidade') + '</span></td>' +
+          '<td>' + estrelas(f.nota) + '</td>' +
+          '<td style="font-size:0.85rem;">' + (produtosMapa[f.produtoId] || 'Loja') + '</td>' +
+          '<td style="font-size:0.85rem;max-width:320px;">' + (f.mensagem || '') + '</td>' +
+          '<td><span class="badge ' + (f.aprovado ? 'badge-ativo' : 'badge-novo') + '">' + (f.aprovado ? 'Aprovado' : 'Aguardando') + '</span></td>' +
+          '<td><div class="acoes-linha">' + acoes +
+          '<button class="btn btn-mini btn-perigo" onclick="window.excluirFeedback(\'' + f.id + '\')" title="Excluir">🗑</button>' +
+          '</div></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    window.aprovar = async function(id, aprovado) {
+      try {
+        await apiFetch('/admin/feedbacks/' + id, { method: 'PATCH', body: { aprovado: aprovado } });
+        toast(aprovado ? 'Feedback aprovado e publicado na loja.' : 'Feedback removido da loja.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro ao atualizar.', 'erro');
+      }
+    };
+
+    window.excluirFeedback = async function(id) {
+      if (!confirm('Excluir este feedback?')) return;
+      try {
+        await apiFetch('/admin/feedbacks/' + id, { method: 'DELETE' });
+        toast('Feedback excluído.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro ao excluir.', 'erro');
+      }
+    };
+
+    document.querySelectorAll('.filtro-status').forEach(function(btn) {
+      btn.onclick = function() {
+        document.querySelectorAll('.filtro-status').forEach(function(b) { b.classList.remove('ativo', 'btn-primario'); });
+        btn.classList.add('ativo');
+        if (btn.dataset.status === '') btn.classList.add('btn-primario');
+        statusFiltro = btn.dataset.status;
+        render();
+      };
+    });
+    document.querySelector('.filtro-status[data-status=""]').classList.add('btn-primario');
+
+    document.getElementById('busca-feedback').addEventListener('input', render);
+
+    window.recarregarDados = carregar;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      if (!verificarSessao()) return;
+      carregar();
+    });
+  </script>
+</body>
+</html>

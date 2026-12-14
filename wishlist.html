@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Meus favoritos — Neo Estilo">
+  <title>Meus favoritos | Neo Estilo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .vazio-wish { text-align:center; padding:4rem 0; color:var(--texto-suave); }
+    .vazio-wish p { font-size:1.2rem; margin-bottom:1rem; }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header>
+    <div class="header-inner container">
+      <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+      <nav class="nav-links"><a href="index.html">Início</a><a href="loja.html">Loja</a></nav>
+      <div class="nav-acoes">
+        <a href="login.html" id="nav-login" class="btn btn--fantasma">Entrar</a>
+        <div id="nav-user" style="display:none;">
+          <span id="nav-user-name" style="font-weight:600;font-size:0.9rem;"></span>
+          <a href="conta.html" class="btn btn--fantasma" style="margin-right:0.5rem;">Minha conta</a>
+          <button id="btn-logout" class="btn btn--fantasma" style="color:var(--erro);">Sair</button>
+        </div>
+        <a href="wishlist.html" class="icon-btn" aria-label="Favoritos">❤️ <span id="wishlist-count" class="cart-count">0</span></a>
+        <button class="icon-btn" aria-label="Carrinho" onclick="abrirDrawerCarrinho()">
+          🛍 <span id="cart-count" class="cart-count">0</span>
+        </button>
+        <button class="menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <h1 style="font-size:1.75rem; margin-bottom:1.5rem;">Meus favoritos</h1>
+      <div id="aviso-login" style="background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);color:#fcd34d;padding:1rem;border-radius:var(--raio);margin-bottom:1.5rem;display:none;">
+        Faça <a href="login.html" style="color:#b91c50;font-weight:600;">login</a> para salvar e ver seus favoritos.
+      </div>
+      <div class="produtos-grid" id="grid-wish"></div>
+      <div id="vazio-wish" class="vazio-wish" style="display:none;">
+        <p>Você ainda não tem produtos favoritos.</p>
+        <a href="loja.html" class="btn btn--primario">Ver coleção</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/common.js"></script>
+  <script>
+    async function carregar() {
+      if (!state.user) {
+        document.getElementById('aviso-login').style.display = 'block';
+        document.getElementById('grid-wish').style.display = 'none';
+        return;
+      }
+      const grid = document.getElementById('grid-wish');
+      const vazio = document.getElementById('vazio-wish');
+      if (state.wishlist.length === 0) {
+        grid.innerHTML = ''; vazio.style.display = 'block'; return;
+      }
+      vazio.style.display = 'none';
+      let html = '';
+      for (const id of state.wishlist) {
+        try {
+          const p = await apiFetch('/products/' + id);
+          if (!p) continue;
+          html += '<a href="produto.html?id=' + p.id + '" class="card-produto">' +
+            '<div class="card-imagem">' +
+            '<img src="' + ((p.imagens&&p.imagens[0])||'https://via.placeholder.com/300x375?text=Produto') + '" alt="' + p.nome + '">' +
+            (p.tag ? '<div class="card-badge badge-' + (p.tag.toLowerCase().includes('promo')?'promocao':'lancamento') + '">' + p.tag + '</div>' : '') +
+            '</div>' +
+            '<div class="card-conteudo">' +
+            '<div class="card-categoria">' + p.categoria + '</div>' +
+            '<div class="card-nome">' + p.nome + '</div>' +
+            '<div class="card-precos">' +
+            '<span class="card-preco-atual">' + window.formatarPreco(p.precoPromocional||p.preco) + '</span>' +
+            (p.precoAntigo ? '<span class="card-preco-antigo">' + window.formatarPreco(p.precoAntigo) + '</span>' : '') +
+            '</div>' +
+            '<button class="btn btn--fantasma" style="position:absolute;top:0.5rem;right:0.5rem;color:var(--erro);" onclick="event.stopPropagation();toggleWishlist(\'' + p.id + '\')">✕</button>' +
+            '</div>' +
+            '</a>';
+        } catch (e) {}
+      }
+      grid.innerHTML = html;
+    }
+    window.addEventListener('DOMContentLoaded', carregar);
+  </script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categorias | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html" class="ativo"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Gerenciamento de Categorias</div>
+          <div class="page-subtitle">Crie e organize as categorias da loja</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info"><div class="user-nome" id="user-nome">—</div><div class="user-email" id="user-email">—</div></div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <a href="#" class="btn btn-primario btn-novo" id="btn-novo-cat">+ Nova categoria</a>
+        <div class="busca-admin"><input type="search" id="busca-cat" placeholder="Buscar categorias..."></div>
+      </div>
+
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Categoria</th>
+              <th style="width:14%;">Slug</th>
+              <th style="width:14%;">Status</th>
+              <th style="width:20%;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-categorias"></tbody>
+        </table>
+      </div>
+      <div id="vazio-cat" class="vazio" style="display:none;"><p>Nenhuma categoria encontrada.</p></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-cat">
+    <div class="modal-conteudo">
+      <button class="modal-fechar" id="fechar-modal-cat">✕</button>
+      <h3 id="modal-titulo-cat">Nova categoria</h3>
+      <form id="form-cat" novalidate>
+        <input type="hidden" id="cat-id">
+        <div class="campo">
+          <span class="modal-label">Nome</span>
+          <input name="nome" required placeholder="Vestidos">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Slug (ex: vestidos)</span>
+          <input name="slug" required placeholder="vestidos">
+        </div>
+        <div class="campo checkbox">
+          <input type="checkbox" name="ativo" id="cat-ativo" checked>
+          <label for="cat-ativo">Categoria ativa (aparece na loja pública)</label>
+        </div>
+        <div class="acoes-form">
+          <button type="button" class="btn" id="fechar-modal-cat2">Cancelar</button>
+          <button type="submit" class="btn btn-primario">Salvar categoria</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var categorias = [];
+    var editandoId = null;
+
+    async function carregar() {
+      try {
+        categorias = await apiFetch('/admin/categories');
+        render();
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar categorias.', 'erro');
+      }
+    }
+
+    function render() {
+      var q = document.getElementById('busca-cat').value.toLowerCase();
+      var lista = categorias.filter(function(c) {
+        return !q || c.nome.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q);
+      });
+      var tbody = document.getElementById('tbody-categorias');
+      var vazio = document.getElementById('vazio-cat');
+      if (!tbody) return;
+      if (lista.length === 0) {
+        tbody.innerHTML = '';
+        if (vazio) vazio.style.display = 'block';
+        return;
+      }
+      if (vazio) vazio.style.display = 'none';
+      tbody.innerHTML = lista.map(function(c) {
+        return '<tr>' +
+          '<td><strong>' + c.nome + '</strong></td>' +
+          '<td><code style="font-size:0.8rem;color:var(--admin-texto-suave);">' + c.slug + '</code></td>' +
+          '<td><span class="badge ' + (c.ativo ? 'badge-ativo' : 'badge-inativo') + '">' + (c.ativo ? 'Ativa' : 'Inativa') + '</span></td>' +
+          '<td>' +
+          '<div class="acoes-linha">' +
+          '<button class="btn btn-mini" onclick="window.editarCat(\'' + c.id + '\')" title="Editar">✎</button>' +
+          '<button class="btn btn-mini btn-perigo" onclick="window.excluirCat(\'' + c.id + '\')" title="Excluir">🗑</button>' +
+          '</div>' +
+          '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    window.editarCat = function(id) {
+      var c = categorias.find(function(x) { return x.id === id; });
+      if (!c) return;
+      editandoId = id;
+      var modalTitulo = document.getElementById('modal-titulo-cat');
+      if (modalTitulo) modalTitulo.textContent = 'Editar categoria';
+      var catId = document.getElementById('cat-id');
+      if (catId) catId.value = c.id;
+      var inputNome = document.querySelector('input[name="nome"]');
+      if (inputNome) inputNome.value = c.nome;
+      var inputSlug = document.querySelector('input[name="slug"]');
+      if (inputSlug) inputSlug.value = c.slug;
+      var chkAtivo = document.getElementById('cat-ativo');
+      if (chkAtivo) chkAtivo.checked = c.ativo !== false;
+      var modal = document.getElementById('modal-cat');
+      if (modal) modal.classList.add('ativo');
+    };
+
+    window.excluirCat = async function(id) {
+      if (!confirm('Excluir esta categoria? Produtos dela ficarão sem categoria.')) return;
+      try {
+        await apiFetch('/admin/categories/' + id, { method: 'DELETE' });
+        toast('Categoria excluída.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro ao excluir.', 'erro');
+      }
+    };
+
+    var btnNovoCat = document.getElementById('btn-novo-cat');
+    if (btnNovoCat) {
+      btnNovoCat.onclick = function(e) {
+        e.preventDefault();
+        editandoId = null;
+        var modalTitulo = document.getElementById('modal-titulo-cat');
+        if (modalTitulo) modalTitulo.textContent = 'Nova categoria';
+        var form = document.getElementById('form-cat');
+        if (form) form.reset();
+        var catId = document.getElementById('cat-id');
+        if (catId) catId.value = '';
+        var chkAtivo = document.getElementById('cat-ativo');
+        if (chkAtivo) chkAtivo.checked = true;
+        var modal = document.getElementById('modal-cat');
+        if (modal) modal.classList.add('ativo');
+      };
+    }
+
+    var fecharModalCat = document.getElementById('fechar-modal-cat');
+    if (fecharModalCat) {
+      fecharModalCat.onclick = function() {
+        var modal = document.getElementById('modal-cat');
+        if (modal) modal.classList.remove('ativo');
+      };
+    }
+
+    var fecharModalCat2 = document.getElementById('fechar-modal-cat2');
+    if (fecharModalCat2) {
+      fecharModalCat2.onclick = function() {
+        var modal = document.getElementById('modal-cat');
+        if (modal) modal.classList.remove('ativo');
+      };
+    }
+
+    var modalCat = document.getElementById('modal-cat');
+    if (modalCat) {
+      modalCat.addEventListener('click', function(e) {
+        if (e.target === modalCat) modalCat.classList.remove('ativo');
+      });
+    }
+
+    var formCat = document.getElementById('form-cat');
+    if (formCat) {
+      formCat.onsubmit = async function(e) {
+        e.preventDefault();
+        var fd = new FormData(e.target);
+        var body = {
+          nome: fd.get('nome'),
+          slug: fd.get('slug'),
+          ativo: document.getElementById('cat-ativo').checked
+        };
+        try {
+          if (editandoId) {
+            await apiFetch('/admin/categories/' + editandoId, { method: 'PUT', body: body });
+            toast('Categoria atualizada.');
+          } else {
+            await apiFetch('/admin/categories', { method: 'POST', body: body });
+            toast('Categoria criada.');
+          }
+          var modal = document.getElementById('modal-cat');
+          if (modal) modal.classList.remove('ativo');
+          carregar();
+        } catch (err) {
+          toast(err.message || 'Erro ao salvar.', 'erro');
+        }
+      };
+    }
+
+    var buscaCat = document.getElementById('busca-cat');
+    if (buscaCat) {
+      buscaCat.addEventListener('input', render);
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (!verificarSessao()) return;
+      carregar();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configurações | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html" class="ativo"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Configurações da Loja</div>
+          <div class="page-subtitle">Edite textos, cores e redes sociais. Alterações refletem na loja pública.</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info"><div class="user-nome" id="user-nome">—</div><div class="user-email" id="user-email">—</div></div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <form id="form-config" class="form-wrap" style="max-width:700px;">
+        <h3>Informações da loja</h3>
+        <div class="campo">
+          <span class="modal-label">Nome da loja</span>
+          <input name="nome_loja" required placeholder="Neo Estilo">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Slogan / Descrição</span>
+          <input name="slogan" placeholder="Elegância em cada detalhe.">
+        </div>
+        <div class="campo">
+          <span class="modal-label">E-mail de contato</span>
+          <input name="email_contato" type="email" placeholder="contato@loja.com.br">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Telefone / WhatsApp</span>
+          <input name="telefone_whatsapp" placeholder="+55 11 99999-9999">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Valor mínimo para frete grátis (R$)</span>
+          <input name="frete_gratis_valor" type="number" step="0.01" placeholder="200,00">
+        </div>
+
+        <h3 style="margin-top:1.5rem;">Cores da marca</h3>
+        <div class="campo">
+          <span class="modal-label">Cor primária</span>
+          <input type="color" id="cor_primaria_color" value="#b91c50">
+          <input id="cor_primaria_txt" placeholder="#b91c50" style="width:110px;padding:0.65rem 0.9rem;border:1px solid var(--admin-borda);border-radius:8px;">
+        </div>
+        <div class="campo">
+          <span class="modal-label">Cor secundária</span>
+          <input type="color" id="cor_secundaria_color" value="#f3e9d9">
+          <input id="cor_secundaria_txt" placeholder="#f3e9d9" style="width:110px;padding:0.65rem 0.9rem;border:1px solid var(--admin-borda);border-radius:8px;">
+        </div>
+
+        <div class="acoes-form" style="margin-top:1.5rem;">
+          <button type="submit" class="btn btn-primario">Salvar configurações</button>
+        </div>
+      </form>
+
+      <h3 style="margin:2rem 0 1rem 0;">Redes sociais</h3>
+      <div style="display:flex;gap:0.75rem;align-items:center;margin-bottom:1rem;">
+        <input type="text" id="social-icone" placeholder="Ícone (Instagram, Facebook, WhatsApp...)" style="flex:1;padding:0.65rem 0.9rem;border:1px solid var(--admin-borda);border-radius:8px;outline:none;">
+        <input type="text" id="social-nome" placeholder="Nome" style="padding:0.65rem 0.9rem;border:1px solid var(--admin-borda);border-radius:8px;outline:none;">
+        <input type="text" id="social-url" placeholder="URL" style="flex:1;padding:0.65rem 0.9rem;border:1px solid var(--admin-borda);border-radius:8px;outline:none;">
+        <button class="btn btn-primario" id="btn-add-social">Adicionar</button>
+      </div>
+      <div class="tabela-wrap" style="margin-top:0.5rem;">
+        <table>
+          <thead>
+            <tr><th>Ícone</th><th>Nome</th><th>URL</th><th style="width:12%;">Ativo</th><th style="width:16%;">Ações</th></tr>
+          </thead>
+          <tbody id="tbody-social"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var configMap = {};
+    var socials = [];
+
+    async function carregar() {
+      try {
+        var cfg = await apiFetch('/admin/settings');
+        configMap = {};
+        cfg.forEach(function(c) { configMap[c.chave] = c.valor; });
+        preencherForm();
+        socials = await apiFetch('/admin/social');
+        renderSocial();
+        atualizarPreview();
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar configurações.', 'erro');
+      }
+    }
+
+    function preencherForm() {
+      var f = document.getElementById('form-config');
+      if (!f) return;
+      var chaves = ['nome_loja', 'slogan', 'email_contato', 'telefone_whatsapp', 'frete_gratis_valor'];
+      chaves.forEach(function(k) {
+        if (f.elements[k]) f.elements[k].value = configMap[k] || '';
+      });
+      if (configMap.cor_primaria) {
+        var cp = document.getElementById('cor_primaria_color');
+        var cpt = document.getElementById('cor_primaria_txt');
+        if (cp) cp.value = configMap.cor_primaria;
+        if (cpt) cpt.value = configMap.cor_primaria;
+      }
+      if (configMap.cor_secundaria) {
+        var cs = document.getElementById('cor_secundaria_color');
+        var cst = document.getElementById('cor_secundaria_txt');
+        if (cs) cs.value = configMap.cor_secundaria;
+        if (cst) cst.value = configMap.cor_secundaria;
+      }
+      syncCor('cor_primaria_txt', 'cor_primaria_color');
+      syncCor('cor_secundaria_txt', 'cor_secundaria_color');
+    }
+
+    function syncCor(txtId, colorId) {
+      var txt = document.getElementById(txtId);
+      var color = document.getElementById(colorId);
+      if (!txt || !color) return;
+      if (txt.value) color.value = txt.value;
+      color.oninput = function() { txt.value = color.value; atualizarPreview(); };
+      txt.oninput = function() { color.value = txt.value || '#000000'; atualizarPreview(); };
+    }
+
+    document.getElementById('form-config').onsubmit = async function(e) {
+      e.preventDefault();
+      var f = e.target;
+      var campos = {
+        nome_loja: f.elements['nome_loja'].value,
+        slogan: f.elements['slogan'].value,
+        email_contato: f.elements['email_contato'].value,
+        telefone_whatsapp: f.elements['telefone_whatsapp'].value,
+        frete_gratis_valor: f.elements['frete_gratis_valor'].value,
+        cor_primaria: document.getElementById('cor_primaria_txt').value,
+        cor_secundaria: document.getElementById('cor_secundaria_txt').value
+      };
+      try {
+        for (var k in campos) {
+          await apiFetch('/admin/settings/' + k, { method: 'PUT', body: { valor: campos[k] } });
+        }
+        toast('Configurações salvas. Elas refletem na loja pública.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro ao salvar.', 'erro');
+      }
+    };
+
+    function iconeAdmin(nome) {
+      var n = (nome || '').toLowerCase();
+      if (n.includes('instagram')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="12" x2="17.51" y2="12"/></svg>';
+      if (n.includes('facebook')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>';
+      if (n.includes('whatsapp')) return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12c0-4.9-3.88-8.88-8.68-8.88a8.68 8.68 0 0 0-5.36 2.12c-2.16 2.04-2.3 5.12-.78 7.36l2.62 2.62c.5.5 1.16.78 1.84.78h.02c4.32-.01 7.92-3.52 7.92-7.9z"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
+      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>';
+    }
+
+    function renderSocial() {
+      var tbody = document.getElementById('tbody-social');
+      if (!tbody) return;
+      var ativos = socials.filter(function(s) { return s.ativo; });
+      var preview = document.getElementById('preview-social');
+      if (preview) preview.innerHTML = ativos.map(function(s) {
+        return '<a href="' + s.url + '" target="_blank" rel="noopener" style="text-decoration:none;">' + iconeAdmin(s.icone) + '</a>';
+      }).join('');
+      tbody.innerHTML = socials.map(function(s) {
+        return '<tr>' +
+          '<td>' + iconeAdmin(s.icone) + ' ' + s.icone + '</td>' +
+          '<td>' + s.nome + '</td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + s.url + '</td>' +
+          '<td><label class="checkbox"><input type="checkbox" ' + (s.ativo ? 'checked' : '') + ' onchange="window.toggleSocial(\'' + s.id + '\', this.checked)"> <span style="font-size:0.85rem;">' + (s.ativo ? 'Ativo' : 'Inativo') + '</span></label></td>' +
+          '<td>' +
+          '<div class="acoes-linha">' +
+          '<button class="btn btn-mini" onclick="window.editarSocial(\'' + s.id + '\')" title="Editar">✎</button>' +
+          '<button class="btn btn-mini btn-perigo" onclick="window.excluirSocial(\'' + s.id + '\')" title="Excluir">🗑</button>' +
+          '</div>' +
+          '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    function atualizarPreview() {
+      var f = document.getElementById('form-config');
+      if (!f) return;
+      var nome = f.elements['nome_loja'].value || 'Neo Estilo';
+      var slogan = f.elements['slogan'].value || 'Elegância em cada detalhe.';
+      var cor = document.getElementById('cor_primaria_txt').value || '#b91c50';
+      var cor2 = document.getElementById('cor_secundaria_txt').value || '#f3e9d9';
+      var preview = document.getElementById('preview-loja');
+      if (preview) {
+        preview.style.borderColor = cor;
+        preview.style.background = cor2 + '22';
+      }
+      var pnome = document.getElementById('preview-nome');
+      var pslogan = document.getElementById('preview-slogan');
+      if (pnome) pnome.textContent = nome;
+      if (pslogan) pslogan.textContent = slogan;
+    }
+
+    document.getElementById('btn-add-social').onclick = async function() {
+      var icone = document.getElementById('social-icone').value.trim();
+      var nome = document.getElementById('social-nome').value.trim();
+      var url = document.getElementById('social-url').value.trim();
+      if (!icone || !nome || !url) { toast('Preencha ícone, nome e URL.', 'erro'); return; }
+      try {
+        await apiFetch('/admin/social', { method: 'POST', body: { icone: icone, nome: nome, url: url, ativo: true } });
+        toast('Rede social adicionada.');
+        document.getElementById('social-icone').value = '';
+        document.getElementById('social-nome').value = '';
+        document.getElementById('social-url').value = '';
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro.', 'erro');
+      }
+    };
+
+    window.toggleSocial = async function(id, ativo) {
+      try {
+        await apiFetch('/admin/social/' + id, { method: 'PUT', body: { ativo: ativo } });
+        renderSocial();
+      } catch (err) {
+        toast(err.message || 'Erro.', 'erro');
+      }
+    };
+
+    window.editarSocial = async function(id) {
+      var s = socials.find(function(x) { return x.id === id; });
+      if (!s) return;
+      var nicone = prompt('Ícone:', s.icone);
+      if (nicone === null) return;
+      var nnome = prompt('Nome:', s.nome);
+      if (nnome === null) return;
+      var nurl = prompt('URL:', s.url);
+      if (nurl === null) return;
+      try {
+        await apiFetch('/admin/social/' + id, { method: 'PUT', body: { icone: nicone, nome: nnome, url: nurl } });
+        toast('Rede social atualizada.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro.', 'erro');
+      }
+    };
+
+    window.excluirSocial = async function(id) {
+      if (!confirm('Excluir esta rede social?')) return;
+      try {
+        await apiFetch('/admin/social/' + id, { method: 'DELETE' });
+        toast('Rede social excluída.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro.', 'erro');
+      }
+    };
+
+    document.getElementById('form-config').addEventListener('input', atualizarPreview);
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (!verificarSessao()) return;
+      carregar();
+    });
+  </script>
+</body>
+</html>

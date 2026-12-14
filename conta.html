@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Minha conta — Neo Estilo">
+  <title>Minha conta | Neo Estilo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .conta-layout { display:grid; grid-template-columns: 260px 1fr; gap: var(--espaco-lg); align-items:start; }
+    .conta-menu { background:var(--branco); border:1px solid var(--borda); border-radius:var(--raio); padding:1.5rem; box-shadow:var(--sombra); position:sticky; top:1rem; }
+    .conta-menu h3 { font-family:var(--fonte-titulos); font-size:1rem; margin-bottom:1rem; color:var(--cinza-escuro); border-bottom:1px solid var(--borda); padding-bottom:0.75rem; }
+    .conta-menu ul li { margin-bottom:0.7rem; }
+    .conta-menu ul li a { display:block; padding:0.6rem 0.9rem; border-radius:8px; color:var(--texto-suave); font-size:0.95rem; transition:var(--transicao); }
+    .conta-menu ul li a:hover, .conta-menu ul li a.ativo { background:rgba(var(--cor-primaria-rgb),0.18); color:#fff; }
+    .conta-conteudo { background:var(--branco); border:1px solid var(--borda); border-radius:var(--raio); padding:2rem; box-shadow:var(--sombra); }
+    .conta-conteudo h2 { font-size:1.5rem; margin-bottom:1.5rem; color:var(--cinza-escuro); }
+    .dados-cliente { display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:2rem; }
+    .dados-cliente .campo { font-size:0.95rem; color:var(--texto-suave); }
+    .dados-cliente .campo b { color:var(--cinza-escuro); display:block; font-size:0.8rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.25rem; }
+    .vazio-ped { text-align:center; padding:3rem 0; color:var(--texto-suave); }
+    @media (max-width:900px){ .conta-layout{grid-template-columns:1fr;} .conta-menu{position:static;} }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header>
+    <div class="header-inner container">
+      <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+      <nav class="nav-links"><a href="index.html">Início</a><a href="loja.html">Loja</a></nav>
+      <div class="nav-acoes">
+        <a href="login.html" id="nav-login" class="btn btn--fantasma">Entrar</a>
+        <div id="nav-user" style="display:none;">
+          <span id="nav-user-name" style="font-weight:600;font-size:0.9rem;"></span>
+          <a href="conta.html" class="btn btn--fantasma" style="margin-right:0.5rem;">Minha conta</a>
+          <button id="btn-logout" class="btn btn--fantasma" style="color:var(--erro);">Sair</button>
+        </div>
+        <a href="wishlist.html" class="icon-btn" aria-label="Favoritos">❤️ <span id="wishlist-count" class="cart-count">0</span></a>
+        <button class="icon-btn" aria-label="Carrinho" onclick="abrirDrawerCarrinho()">
+          🛍 <span id="cart-count" class="cart-count">0</span>
+        </button>
+        <button class="menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div class="conta-layout">
+        <aside class="conta-menu">
+          <h3>Minha conta</h3>
+          <ul>
+            <li><a href="conta.html" class="ativo">Meus dados</a></li>
+            <li><a href="conta.html#pedidos">Meus pedidos</a></li>
+            <li><a href="wishlist.html">Meus favoritos</a></li>
+            <li><a href="index.html">Voltar para loja</a></li>
+          </ul>
+        </aside>
+
+        <div class="conta-conteudo">
+          <div id="painel-dados">
+            <h2>Meus dados</h2>
+            <div id="aviso-login-conta" style="background:rgba(255,115,115,0.12);border:1px solid rgba(255,115,115,0.35);color:var(--erro);padding:1rem;border-radius:var(--raio);margin-bottom:1.5rem;display:none;">
+              Faça <a href="login.html" style="color:var(--cor-primaria);font-weight:600;">login</a> para acessar sua conta.
+            </div>
+            <div id="dados-usuario" style="display:none;">
+              <div class="dados-cliente">
+                <div class="campo"><b>Nome</b><span id="d-nome">—</span></div>
+                <div class="campo"><b>E-mail</b><span id="d-email">—</span></div>
+                <div class="campo"><b>Cliente desde</b><span id="d-criado">—</span></div>
+                <div class="campo"><b>Total de pedidos</b><span id="d-total-pedidos">0</span></div>
+              </div>
+              <div style="margin-top:1.5rem;">
+                <button class="btn btn--fantasma" style="color:var(--erro);" onclick="logout()">Sair da conta</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="painel-pedidos" style="display:none;">
+            <h2 id="pedidos" style="margin-top:0;">Meus pedidos</h2>
+            <div id="lista-pedidos"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/common.js"></script>
+  <script>
+    async function carregar() {
+      if (!state.user) {
+        document.getElementById('aviso-login-conta').style.display = 'block';
+        return;
+      }
+      try {
+        const me = await apiFetch('/auth/me');
+        document.getElementById('d-nome').textContent = me.nome;
+        document.getElementById('d-email').textContent = me.email;
+        document.getElementById('d-criado').textContent = formatarData(me.criadoEm);
+        document.getElementById('dados-usuario').style.display = 'block';
+
+        const pedidos = await apiFetch('/orders/me');
+        document.getElementById('d-total-pedidos').textContent = pedidos.length;
+        document.getElementById('painel-pedidos').style.display = 'block';
+        const lista = document.getElementById('lista-pedidos');
+        if (pedidos.length === 0) {
+          lista.innerHTML = '<div class="vazio-ped"><p>Você ainda não tem pedidos.</p><a href="loja.html" class="btn btn--primario">Ver coleção</a></div>';
+          return;
+        }
+        lista.innerHTML = pedidos.map(function(p) {
+          return '<div style="border:1px solid var(--borda);border-radius:var(--raio);padding:1rem;margin-bottom:1rem;background:var(--branco);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">' +
+            '<div><strong>#' + p.id + '</strong> <span style="font-size:0.85rem;color:var(--texto-suave);margin-left:0.5rem;">' + formatarData(p.criadoEm) + '</span></div>' +
+            '<span class="badge badge-' + (p.status||'').toLowerCase() + '">' + p.status + '</span>' +
+            '</div>' +
+            '<div style="font-size:0.85rem;color:var(--texto-suave);margin-bottom:0.5rem;">' + p.endereco + '</div>' +
+            '<div style="display:flex;gap:0.75rem;">' +
+            (p.itens||[]).map(function(i) {
+              return '<div style="display:flex;align-items:center;gap:0.5rem;">' +
+                '<img src="' + (i.imagem||'https://via.placeholder.com/40x50?text=P') + '" style="width:40px;height:50px;object-fit:cover;border-radius:6px;">' +
+                '<div>' +
+                '<div style="font-size:0.85rem;font-weight:600;">' + i.nome + '</div>' +
+                '<div style="font-size:0.78rem;color:var(--texto-suave);">' + i.tamanho + ' • ' + i.cor + ' • ' + i.quantidade + 'x</div>' +
+                '</div>' +
+                '</div>';
+            }).join('') +
+            '</div>' +
+            '<div style="margin-top:0.75rem;display:flex;justify-content:space-between;font-weight:700;">' +
+            '<span>Total</span>' +
+            '<span>' + window.formatarPreco(p.total) + '</span>' +
+            '</div>' +
+            '</div>';
+        }).join('');
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar conta.', 'erro');
+      }
+    }
+    window.addEventListener('DOMContentLoaded', carregar);
+  </script>
+</body>
+</html>

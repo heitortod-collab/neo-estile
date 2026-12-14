@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Catálogo de produtos — Neo Estilo">
+  <title>Loja | Neo Estilo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .loja-header { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; margin-bottom:2rem; }
+    .filtros { display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.5rem; }
+    .filtro-btn { padding:0.55rem 1rem; border:1px solid var(--borda); border-radius:var(--raio-pill); background:var(--branco); color:var(--texto); font-weight:600; font-size:0.9rem; cursor:pointer; transition:var(--transicao); white-space:nowrap; }
+    .filtro-btn.ativo, .filtro-btn:hover { border-color:var(--cor-primaria); color:#fff; background:rgba(var(--cor-primaria-rgb),0.22); }
+    .busca-wrap { position:relative; flex:1; min-width:220px; }
+    .busca-wrap input { width:100%; padding:0.75rem 1rem; padding-right:2.5rem; border-radius:var(--raio-pill); border:1px solid var(--borda); outline:none; }
+    .busca-wrap button { position:absolute; right:0.5rem; top:50%; transform:translateY(-50%); background:none;border:none;font-size:1.1rem;color:var(--cor-primaria);cursor:pointer; }
+    .ordenacao { margin-left:auto; display:flex; align-items:center; gap:0.5rem; font-size:0.9rem; color:var(--texto-suave); }
+    .ordenacao select { padding:0.5rem 0.8rem; border-radius:8px; border:1px solid var(--borda); background:var(--branco); }
+    .vazio { text-align:center; padding:4rem 0; color:var(--texto-suave); }
+    .vazio p { font-size:1.2rem; margin-bottom:1rem; }
+    @media (max-width:640px){ .loja-header{flex-direction:column;align-items:stretch;} .ordenacao{margin-left:0;width:100%;justify-content:space-between;} }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header>
+    <div class="header-inner container">
+      <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+      <nav class="nav-links"><a href="index.html">Início</a><a href="loja.html">Loja</a></nav>
+      <div class="nav-acoes">
+        <a href="login.html" id="nav-login" class="btn btn--fantasma">Entrar</a>
+        <div id="nav-user" style="display:none;">
+          <span id="nav-user-name" style="font-weight:600;font-size:0.9rem;"></span>
+          <button id="btn-logout" class="btn btn--fantasma" style="color:var(--erro);margin-left:0.5rem;">Sair</button>
+        </div>
+        <a href="wishlist.html" class="icon-btn" aria-label="Favoritos">❤️ <span id="wishlist-count" class="cart-count">0</span></a>
+        <button class="icon-btn" aria-label="Carrinho" onclick="abrirDrawerCarrinho()">
+          🛍 <span id="cart-count" class="cart-count">0</span>
+        </button>
+        <button class="menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container">
+      <div class="loja-header">
+        <h1 style="font-size:1.75rem;">Nossa loja</h1>
+        <div class="busca-wrap">
+          <input type="search" id="busca" placeholder="Buscar por nome...">
+          <button type="button" onclick="aplicarFiltros()">🔍</button>
+        </div>
+        <div class="ordenacao">
+          <label>Ordenar:</label>
+          <select id="ordenacao">
+            <option value="">Destaques</option>
+            <option value="menor-preco">Menor preço</option>
+            <option value="maior-preco">Maior preço</option>
+            <option value="az">A-Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filtros" id="filtros-categorias"></div>
+
+      <div class="produtos-grid" id="grid-produtos"></div>
+      <div id="msg-vazia" class="vazio" style="display:none;">
+        <p>Nenhuma peça encontrada.</p>
+        <a href="loja.html" class="btn btn--primario">Limpar filtros</a>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/common.js"></script>
+  <script>
+    let todosProdutos = [];
+    let categoriasAtivas = [];
+    let filtroCategoria = '';
+    let busca = '';
+    let ordenacao = '';
+
+    async function carregar() {
+      try {
+        [todosProdutos, categoriasAtivas] = await Promise.all([
+          window.apiFetch('/products'),
+          window.apiFetch('/categories'),
+        ]);
+        const urlParams = new URLSearchParams(location.search);
+        if (urlParams.get('categoria')) filtroCategoria = urlParams.get('categoria');
+        if (urlParams.get('busca')) { busca = urlParams.get('busca'); document.getElementById('busca').value = busca; }
+        renderFiltros();
+        aplicarFiltros();
+      } catch (e) {
+        toast('Erro ao carregar catálogo.', 'erro');
+      }
+    }
+
+    function renderFiltros() {
+      const container = document.getElementById('filtros-categorias');
+      let html = '<button type="button" class="filtro-btn ' + (!filtroCategoria ? 'ativo' : '') + '" onclick="setCategoria(\'\')">Todas</button>';
+      categoriasAtivas.forEach(c => {
+        html += '<button type="button" class="filtro-btn ' + (filtroCategoria===c.nome ? 'ativo' : '') + '" onclick="setCategoria(\'' + c.nome + '\')">' + c.nome + '</button>';
+      });
+      container.innerHTML = html;
+    }
+
+    window.setCategoria = (cat) => { filtroCategoria = cat; aplicarFiltros(); };
+    window.aplicarFiltros = () => {
+      busca = document.getElementById('busca').value.trim();
+      ordenacao = document.getElementById('ordenacao').value;
+      render();
+    };
+
+    function render() {
+      let lista = todosProdutos.filter(p => {
+        if (filtroCategoria && p.categoria !== filtroCategoria) return false;
+        if (busca && !p.nome.toLowerCase().includes(busca.toLowerCase())) return false;
+        return true;
+      });
+      if (ordenacao === 'menor-preco') lista.sort((a,b)=>(a.precoPromocional||a.preco)-(b.precoPromocional||b.preco));
+      else if (ordenacao === 'maior-preco') lista.sort((a,b)=>(b.precoPromocional||b.preco)-(a.precoPromocional||a.preco));
+      else if (ordenacao === 'az') lista.sort((a,b)=>a.nome.localeCompare(b.nome));
+      else lista.sort((a,b)=>new Date(b.criadoEm)-new Date(a.criadoEm));
+
+      const grid = document.getElementById('grid-produtos');
+      const msg = document.getElementById('msg-vazia');
+      if (lista.length === 0) { grid.innerHTML=''; msg.style.display='block'; return; }
+      msg.style.display='none';
+      grid.innerHTML = lista.map(p => `
+        <a href="produto.html?id=${p.id}" class="card-produto">
+          <div class="card-imagem">
+            <img src="${(p.imagens&&p.imagens[0])||'https://via.placeholder.com/300x375?text=Produto'}" alt="${p.nome}" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/${encodeURIComponent(p.id)}/600/750'">
+            ${p.tag ? '<div class="card-badge badge-' + (p.tag.toLowerCase().includes('promo')?'promocao':'lancamento') + '">' + p.tag + '</div>' : ''}
+            ${p.estoque <= 0 ? '<div class="card-esgotado">Esgotado</div>' : ''}
+          </div>
+          <div class="card-conteudo">
+            <div class="card-categoria">${p.categoria}</div>
+            <div class="card-nome">${p.nome}</div>
+            <div class="card-precos">
+              <span class="card-preco-atual">${window.formatarPreco(p.precoPromocional||p.preco)}</span>
+              ${p.precoAntigo ? '<span class="card-preco-antigo">' + window.formatarPreco(p.precoAntigo) + '</span>' : ''}
+            </div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    document.getElementById('busca').addEventListener('input', () => {
+      clearTimeout(window._buscaTimer);
+      window._buscaTimer = setTimeout(aplicarFiltros, 300);
+    });
+
+    // Atualização em tempo real, sem perder os filtros escolhidos
+    async function atualizarProdutos() {
+      try {
+        todosProdutos = await window.apiFetch('/products');
+        render();
+      } catch (e) { /* silencioso */ }
+    }
+    async function atualizarCategorias() {
+      try {
+        categoriasAtivas = await window.apiFetch('/categories');
+        if (filtroCategoria && !categoriasAtivas.some(c => c.nome === filtroCategoria)) filtroCategoria = '';
+        renderFiltros();
+        render();
+      } catch (e) { /* silencioso */ }
+    }
+
+    window.onProdutosAtualizados = atualizarProdutos;
+    window.onCategoriasAtualizadas = atualizarCategorias;
+
+    window.addEventListener('DOMContentLoaded', carregar);
+  </script>
+</body>
+</html>

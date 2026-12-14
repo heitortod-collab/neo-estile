@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Login | Neo Estilo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-page">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-icone">🔐</div>
+      <div class="marca">Neo<span>Estilo</span></div>
+      <p>Painel administrativo — acesso restrito</p>
+    </div>
+
+    <form id="form-login-admin" novalidate>
+      <div class="campo">
+        <label>E-mail</label>
+        <input name="email" type="email" required placeholder="admin@neoestilo.com" autocomplete="username">
+        <div class="erro-msg" id="erro-email">E-mail é obrigatório.</div>
+      </div>
+      <div class="campo">
+        <label>Senha</label>
+        <input name="senha" type="password" required placeholder="••••••••" autocomplete="current-password">
+        <div class="erro-msg" id="erro-senha">Senha é obrigatória.</div>
+      </div>
+      <button type="submit" class="btn-entrar">Acessar painel</button>
+    </form>
+
+    <div class="credenciais">
+      Usuário padrão:<br>
+      <b>admin@neoestilo.com</b> / <b>admin123</b><br>
+      <a href="../index.html">Ir para a loja pública</a>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    document.getElementById('form-login-admin').onsubmit = async function(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const email = (fd.get('email') || '').trim();
+      const senha = fd.get('senha') || '';
+      const btn = e.target.querySelector('.btn-entrar');
+
+      if (!email) { document.getElementById('erro-email').style.display = 'block'; }
+      else { document.getElementById('erro-email').style.display = 'none'; }
+      if (!senha) { document.getElementById('erro-senha').style.display = 'block'; }
+      else { document.getElementById('erro-senha').style.display = 'none'; }
+      if (!email || !senha) { toast('Preencha e-mail e senha.', 'erro'); return; }
+
+      btn.disabled = true;
+      btn.textContent = 'Entrando...';
+      try {
+        const res = await apiFetch('/auth/login', { method: 'POST', body: { email: email, senha: senha } });
+        if (res.user.papel !== 'admin') {
+          toast('Acesso restrito a administradores.', 'erro');
+          btn.disabled = false;
+          btn.textContent = 'Acessar painel';
+          return;
+        }
+        state.token = res.token;
+        state.user = res.user;
+        localStorage.setItem('adminToken', res.token);
+        localStorage.setItem('adminUser', JSON.stringify(res.user));
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        // Mantém a página no login e mostra o erro real (senha errada, servidor fora do ar...).
+        toast(err.message || 'Não foi possível entrar. Tente novamente.', 'erro');
+        btn.disabled = false;
+        btn.textContent = 'Acessar painel';
+      }
+    };
+  </script>
+</body>
+</html>

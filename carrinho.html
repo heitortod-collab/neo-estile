@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sua sacola — Neo Estilo">
+  <title>Sua sacola | Neo Estilo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .carrinho-vazio, .carrinho-cheio { margin-top:1rem; }
+    .item-carrinho { display:flex; gap:1rem; align-items:center; border:1px solid var(--borda); border-radius:var(--raio); padding:1rem; background:var(--branco); margin-bottom:0.75rem; }
+    .item-img { width:90px; height:115px; border-radius:8px; overflow:hidden; background:var(--cinza-claro); flex-shrink:0; }
+    .item-img img { width:100%; height:100%; object-fit:cover; }
+    .item-info { flex:1; }
+    .item-nome { font-weight:600; font-size:1rem; margin-bottom:0.25rem; }
+    .item-detalhe { font-size:0.85rem; color:var(--texto-suave); margin-bottom:0.5rem; }
+    .item-preco { font-weight:700; font-size:1.05rem; }
+    .item-acoes { display:flex; align-items:center; gap:0.5rem; }
+    .item-acoes button { width:34px; height:34px; border-radius:50%; border:1px solid var(--borda); background:var(--branco); font-weight:700; cursor:pointer; }
+    .item-acoes .remover { color:var(--erro); }
+    .resumo { max-width:420px; border:1px solid var(--borda); border-radius:var(--raio); padding:1.5rem; background:var(--cinza-claro); }
+    .resumo h3 { font-size:1.1rem; margin-bottom:1rem; border-bottom:1px solid var(--borda); padding-bottom:0.75rem; }
+    .linha-resumo { display:flex; justify-content:space-between; margin-bottom:0.75rem; font-size:0.95rem; color:var(--texto-suave); }
+    .linha-total { font-weight:700; font-size:1.15rem; color:var(--texto); border-top:1px solid var(--borda); padding-top:0.75rem; margin-top:0.75rem; }
+    .frete-info { font-size:0.85rem; color:var(--cor-primaria); font-weight:600; margin-top:0.75rem; }
+    @media (max-width:768px){ .container{grid:1fr/1fr;} .resumo{max-width:100%;} }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header>
+    <div class="header-inner container">
+      <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+      <nav class="nav-links"><a href="index.html">Início</a><a href="loja.html">Loja</a></nav>
+      <div class="nav-acoes">
+        <a href="login.html" id="nav-login" class="btn btn--fantasma">Entrar</a>
+        <div id="nav-user" style="display:none;">
+          <span id="nav-user-name" style="font-weight:600;font-size:0.9rem;"></span>
+          <button id="btn-logout" class="btn btn--fantasma" style="color:var(--erro);margin-left:0.5rem;">Sair</button>
+        </div>
+        <a href="wishlist.html" class="icon-btn" aria-label="Favoritos">❤️ <span id="wishlist-count" class="cart-count">0</span></a>
+        <button class="icon-btn" aria-label="Carrinho" onclick="abrirDrawerCarrinho()">
+          🛍 <span id="cart-count" class="cart-count">0</span>
+        </button>
+        <button class="menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="container" style="display:grid; grid-template-columns: 1fr 420px; gap: var(--espaco-lg); align-items:start;">
+      <div>
+        <h1 style="font-size:1.75rem; margin-bottom:1rem;">Sua sacola</h1>
+        <div id="lista-carrinho"></div>
+      </div>
+      <div class="resumo">
+        <h3>Resumo do pedido</h3>
+        <div class="linha-resumo"><span>Subtotal</span><span id="resumo-subtotal">R$ 0,00</span></div>
+        <div class="linha-resumo"><span>Frete</span><span id="resumo-frete">Calculado no CEP</span></div>
+        <div class="linha-total"><span>Total</span><span id="resumo-total">R$ 0,00</span></div>
+        <div class="frete-info" id="frete-info">Frete grátis acima de <span id="frete-valor">R$ 0,00</span></div>
+        <a href="checkout.html" class="btn btn--primario" style="width:100%; margin-top:1rem;">Finalizar compra</a>
+        <p style="font-size:0.85rem; color:var(--texto-suave); margin-top:0.75rem;">Você será redirecionado para o login, caso não esteja autenticado.</p>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/common.js"></script>
+  <script>
+    async function carregar() {
+      await carregarConfig();
+      render();
+    }
+    function render() {
+      const lista = document.getElementById('lista-carrinho');
+      const subtotalEl = document.getElementById('resumo-subtotal');
+      const freteEl = document.getElementById('resumo-frete');
+      const totalEl = document.getElementById('resumo-total');
+      const freteInfo = document.getElementById('frete-info');
+      const freteValor = document.getElementById('frete-valor');
+
+      const freteGratis = Number(window.state.config.frete_gratis_valor || 200);
+      if (freteValor) freteValor.textContent = window.formatarPreco(freteGratis);
+
+      if (state.cart.length === 0) {
+        lista.innerHTML = '<div style="text-align:center;padding:3rem 0;color:var(--texto-suave);"><div style="font-size:2.5rem;margin-bottom:1rem;">🛍</div><p>Sua sacola está vazia.</p><a href="loja.html" class="btn btn--primario">Ver coleção</a></div>';
+        subtotalEl.textContent = window.formatarPreco(0);
+        freteEl.textContent = '—';
+        totalEl.textContent = window.formatarPreco(0);
+        return;
+      }
+      let subtotal = 0;
+      lista.innerHTML = state.cart.map((item, i) => {
+        subtotal += item.preco * item.quantidade;
+        return '<div class="item-carrinho">' +
+          '<div class="item-img"><img src="' + (item.imagem || 'https://via.placeholder.com/90x115?text=Produto') + '" alt="' + item.nome + '"></div>' +
+          '<div class="item-info">' +
+          '<div class="item-nome">' + item.nome + '</div>' +
+          '<div class="item-detalhe">' + item.tamanho + ' • ' + item.cor + '</div>' +
+          '<div class="item-preco">' + window.formatarPreco(item.preco) + '</div>' +
+          '</div>' +
+          '<div class="item-acoes">' +
+          '<button onclick="appAlterarQtd(' + i + ', -1)">−</button>' +
+          '<span style="font-weight:600;">' + item.quantidade + '</span>' +
+          '<button onclick="appAlterarQtd(' + i + ', 1)">+</button>' +
+          '<button class="remover" onclick="appRemover(' + i + ')" title="Remover">🗑</button>' +
+          '</div>' +
+          '</div>';
+      }).join('');
+      subtotalEl.textContent = window.formatarPreco(subtotal);
+      const frete = subtotal >= freteGratis ? 0 : 25.90;
+      freteEl.textContent = frete === 0 ? 'Grátis' : window.formatarPreco(frete);
+      totalEl.textContent = window.formatarPreco(subtotal + frete);
+      if (frete === 0) { freteInfo.textContent = 'Frete grátis aplicado!'; freteInfo.style.color='var(--sucesso)'; }
+    }
+    window.appAlterarQtd = (i, d) => { window.alterarQtdDrawer(i, d); render(); };
+    window.appRemover = (i) => { window.removerDrawer(i); render(); };
+
+    window.addEventListener('DOMContentLoaded', carregar);
+  </script>
+</body>
+</html>

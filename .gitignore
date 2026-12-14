@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.local
+# Dados do banco JSON: ficam só no servidor, não vão para o repositório
+backend/data/*.json
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

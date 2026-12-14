@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadastro | Neo Estilo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .auth-wrap { min-height: calc(100vh - 72px); display:grid; place-items:center; padding: var(--espaco-sm); }
+    .auth-card { width:100%; max-width:420px; background:var(--branco); border:1px solid var(--borda); border-radius:var(--raio); padding:2.5rem 2rem; box-shadow:var(--sombra); }
+    .auth-card h1 { font-size:1.75rem; margin-bottom:0.5rem; text-align:center; color:var(--cinza-escuro); }
+    .auth-card p { text-align:center; color:var(--texto-suave); margin-bottom:1.75rem; font-size:0.95rem; }
+    .campo { margin-bottom:1.1rem; }
+    .campo label { display:block; font-size:0.85rem; font-weight:600; color:var(--cinza-escuro); margin-bottom:0.4rem; }
+    .campo input { width:100%; padding:0.8rem 1rem; border:1px solid var(--borda); border-radius:8px; outline:none; font-size:0.95rem; }
+    .campo input:focus { border-color:var(--cor-primaria); }
+    .erro-msg { color:var(--erro); font-size:0.8rem; margin-top:0.25rem; display:none; }
+    .btn-block { width:100%; padding:0.9rem; font-size:1rem; margin-top:0.5rem; }
+    .btn-google { display:flex; align-items:center; justify-content:center; gap:0.6rem; background:#fff; color:#1f1f1f; border:1px solid var(--borda); font-weight:600; }
+    .btn-google:hover { background:#eceff4; }
+    .btn-google svg { flex-shrink:0; }
+    .link { text-align:center; font-size:0.9rem; color:var(--texto-suave); margin-top:1rem; }
+    .link a { color:var(--cor-primaria); font-weight:600; }
+    @media (max-width:480px){ .auth-card{padding:1.5rem 1rem;} }
+  </style>
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <header>
+    <div class="header-inner container">
+      <a href="index.html" class="logo">Neo<span>Estilo</span></a>
+      <div class="nav-acoes">
+        <button class="icon-btn" aria-label="Carrinho" onclick="abrirDrawerCarrinho()">
+          🛍 <span id="cart-count" class="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h1>Criar conta</h1>
+      <p>Cadastre-se para acompanhar pedidos e finalizar compras mais rápido.</p>
+      <a href="/api/auth/google" class="btn btn-google btn-block">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.2 13.3 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.7 5.2-4.9 7.3l7.6 5.9c4.5-4.2 6.9-10.3 6.9-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.4-8.3 2.4-6.4 0-11.8-3.8-13.6-9.1l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        Criar conta com o Google
+      </a>
+      <p class="link" style="margin:1rem 0;">Ou preencha os campos</p>
+      <form id="form-cadastro" novalidate>
+        <div class="campo">
+          <label>Nome completo</label>
+          <input name="nome" required placeholder="Maria Silva">
+          <div class="erro-msg" id="erro-nome">Nome é obrigatório.</div>
+        </div>
+        <div class="campo">
+          <label>E-mail</label>
+          <input name="email" type="email" required placeholder="seu@email.com">
+          <div class="erro-msg" id="erro-email">E-mail inválido.</div>
+        </div>
+        <div class="campo">
+          <label>Senha</label>
+          <input name="senha" type="password" required placeholder="••••••••">
+          <div class="erro-msg" id="erro-senha">Mínimo de 6 caracteres.</div>
+        </div>
+        <button type="submit" class="btn btn--primario btn-block">Criar conta</button>
+      </form>
+      <p class="link" style="margin-top:1.2rem;">Já tem uma conta? <a href="login.html">Entrar</a></p>
+      <p class="link"><a href="index.html">Voltar para a loja</a></p>
+    </div>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script>
+    document.getElementById('form-cadastro').onsubmit = async function(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nome = fd.get('nome'), email = fd.get('email'), senha = fd.get('senha');
+      if (!nome || !email || !senha) { toast('Preencha todos os campos.', 'erro'); return; }
+      if (senha.length < 6) { toast('A senha deve ter pelo menos 6 caracteres.', 'erro'); return; }
+      if (!/^\S+@\S+\.\S+$/.test(email)) { toast('E-mail inválido.', 'erro'); return; }
+      try {
+        const res = await window.apiFetch('/auth/register', { method: 'POST', body: { nome: nome, email: email, senha: senha } });
+        state.token = res.token;
+        state.user = res.user;
+        localStorage.setItem('token', res.token);
+        localStorage.setItem('user', JSON.stringify(res.user));
+        atualizarUIAuth();
+        atualizarBadgeCart();
+        toast('Conta criada com sucesso! Bem-vinda, ' + res.user.nome + '.');
+        const ref = localStorage.getItem('redirectAfterLogin') || 'index.html';
+        localStorage.removeItem('redirectAfterLogin');
+        window.location.href = ref;
+      } catch (err) {
+        toast(err.message || 'Erro ao cadastrar.', 'erro');
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leads / Contatos | Neo Estilo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <button class="btn-menu" id="btn-menu" aria-label="Abrir menu">☰</button>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><span class="icone-3d icone-3d--brilho">✨</span>Neo<span>Estilo</span></div>
+      <ul class="sidebar-nav">
+        <li><a href="dashboard.html"><span class="icone-3d">📊</span>Dashboard</a></li>
+        <li><a href="products.html"><span class="icone-3d">👗</span>Produtos</a></li>
+        <li><a href="categories.html"><span class="icone-3d">🗂</span>Categorias</a></li>
+        <li><a href="orders.html"><span class="icone-3d">📦</span>Pedidos</a></li>
+        <li><a href="users.html"><span class="icone-3d">👥</span>Clientes</a></li>
+        <li><a href="settings.html"><span class="icone-3d">⚙️</span>Configurações</a></li>
+        <li><a href="leads.html" class="ativo"><span class="icone-3d">📬</span>Leads / Contatos</a></li>
+        <li><a href="feedbacks.html"><span class="icone-3d">💬</span>Feedbacks</a></li>
+      </ul>
+      <div class="sidebar-footer">Neo Estilo Admin v1.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-title">Leads / Contatos</div>
+          <div class="page-subtitle">Pessoas que preencheram contato ou newsletter</div>
+        </div>
+        <div class="topbar-direita">
+          <div class="user-info"><div class="user-nome" id="user-nome">—</div><div class="user-email" id="user-email">—</div></div>
+          <button class="btn-sair" id="btn-sair">Sair</button>
+        </div>
+      </header>
+
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th style="width:22%;">E-mail</th>
+              <th style="width:16%;">Telefone / WhatsApp</th>
+              <th style="width:14%;">Interesse</th>
+              <th style="width:14%;">Status</th>
+              <th style="width:14%;">Data</th>
+              <th style="width:12%;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-leads"></tbody>
+        </table>
+      </div>
+      <div id="vazio-lead" class="vazio" style="display:none;"><p>Nenhum lead cadastrado.</p></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    var leads = [];
+
+    async function carregar() {
+      try {
+        leads = await apiFetch('/admin/leads');
+        render();
+      } catch (err) {
+        toast(err.message || 'Erro ao carregar leads.', 'erro');
+      }
+    }
+
+    function render() {
+      var tbody = document.getElementById('tbody-leads');
+      var vazio = document.getElementById('vazio-lead');
+      if (!tbody) return;
+      var lista = [].concat(leads).sort(function(a, b) { return new Date(b.criadoEm) - new Date(a.criadoEm); });
+      if (lista.length === 0) {
+        tbody.innerHTML = '';
+        if (vazio) vazio.style.display = 'block';
+        return;
+      }
+      if (vazio) vazio.style.display = 'none';
+      tbody.innerHTML = lista.map(function(l) {
+        return '<tr>' +
+          '<td><strong>' + l.nome + '</strong></td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + l.email + '</td>' +
+          '<td style="font-size:0.85rem;">' + (l.whatsapp || l.telefone || '—') + '</td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + (l.interesse || '—') + '</td>' +
+          '<td>' +
+          '<select class="status-select" onchange="window.atualizarLead(\'' + l.id + '\', this.value)">' +
+          '<option value="novo" ' + (l.status === 'novo' ? 'selected' : '') + '>Novo</option>' +
+          '<option value="lido" ' + (l.status === 'lido' ? 'selected' : '') + '>Lido</option>' +
+          '<option value="respondido" ' + (l.status === 'respondido' ? 'selected' : '') + '>Respondido</option>' +
+          '</select>' +
+          '</td>' +
+          '<td style="font-size:0.85rem;color:var(--admin-texto-suave);">' + formatarData(l.criadoEm) + '</td>' +
+          '<td>' +
+          '<div class="acoes-linha">' +
+          '<button class="btn btn-mini btn-perigo" onclick="window.excluirLead(\'' + l.id + '\')" title="Excluir">🗑</button>' +
+          '</div>' +
+          '</td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    window.atualizarLead = async function(id, status) {
+      try {
+        await apiFetch('/admin/leads/' + id, { method: 'PATCH', body: { status: status } });
+        toast('Lead atualizado.');
+      } catch (err) {
+        toast(err.message || 'Erro.', 'erro');
+      }
+    };
+
+    window.excluirLead = async function(id) {
+      if (!confirm('Excluir este lead?')) return;
+      try {
+        await apiFetch('/admin/leads/' + id, { method: 'DELETE' });
+        toast('Lead excluído.');
+        carregar();
+      } catch (err) {
+        toast(err.message || 'Erro.', 'erro');
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      if (!verificarSessao()) return;
+      carregar();
+    });
+  </script>
+</body>
+</html>
