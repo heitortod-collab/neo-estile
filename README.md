@@ -12,7 +12,7 @@ neo estilo/
 ├── README.md                 # Este arquivo
 ├── backend/
 │   ├── server.js             # Servidor Express + Socket.io + todas as rotas
-│   └── data/                 # Banco simples em JSON (criado automaticamente)
+│   └── data/                 # Banco simples em JSON
 │       ├── config.json
 │       ├── categories.json
 │       ├── products.json
